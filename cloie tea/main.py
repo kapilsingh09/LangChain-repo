@@ -1,42 +1,63 @@
-import string
 from fastapi import FastAPI, HTTPException
 import httpx
 import uvicorn
-from src.collectors.github import collect_github_repos
-from src.db import remove_github_repository, upsert_github_repositories
 
-app = FastAPI()
+from src.collectors.github import collect_github_repos
+from src.collectors.hackernew import collect_hackernews
+from src.db import (
+    remove_github_repository,
+    remove_hackernews_story,
+    upsert_github_repositories,
+    upsert_hackernews_stories,
+)
+from src.data import (
+    collect_and_store_all,
+    collect_and_store_github,
+    collect_and_store_hackernews,
+)
+
+app = FastAPI(title="cloie-tea", version="2.0")
+
+
+# =====================================
+# ROOT
+# =====================================
 
 @app.get("/")
 def root():
     return {"message": "Hello from cloies-tea!"}
 
-iteam = []
-@app.post("/add/{item}")
-def add_item(item: str):
-    iteam.append(item)
-    print(iteam)
-    return {"message": f"Item added: {item}"}
 
-@app.get("/items")
-def get_items():
-    return {"items": iteam}
+# =====================================
+# UNIFIED: Collect All → MongoDB
+# =====================================
 
+@app.post("/collect/all")
+async def collect_all_sources():
+    """Collect from ALL sources (GitHub + Hacker News) and store in MongoDB."""
+    result = await collect_and_store_all()
+    # Remove raw items from response (too large for API)
+    result.pop("all_items", None)
+    return result
+
+
+# =====================================
+# GITHUB
+# =====================================
 
 @app.get("/github/repos")
 async def get_github_repos():
+    """Fetch GitHub repos (without storing)."""
     repositories = await collect_github_repos()
     return {"repositories": repositories}
 
 
 @app.post("/github/repos/collect")
 async def collect_and_store_github_repos():
-    repositories = await collect_github_repos()
-    storage_result = await upsert_github_repositories(repositories)
-    return {
-        "collected": len(repositories),
-        **storage_result,
-    }
+    """Collect GitHub repos and store them in MongoDB."""
+    result = await collect_and_store_github()
+    result.pop("items", None)
+    return result
 
 
 @app.delete("/github/repos/{source_id}")
@@ -47,16 +68,40 @@ async def delete_github_repo(source_id: str):
     return {"deleted": True, "source_id": source_id}
 
 
+# =====================================
+# HACKER NEWS
+# =====================================
 
+@app.get("/hackernews/stories")
+async def get_hackernews_stories(limit: int = 7):
+    """Fetch Hacker News stories (without storing)."""
+    stories = await collect_hackernews(limit=limit)
+    return {"stories": stories}
+
+
+@app.post("/hackernews/stories/collect")
+async def collect_and_store_hn_stories(limit: int = 7):
+    """Collect Hacker News stories and store them in MongoDB."""
+    result = await collect_and_store_hackernews(limit=limit)
+    result.pop("items", None)
+    return result
+
+
+@app.delete("/hackernews/stories")
+async def delete_hackernews_story(url: str):
+    deleted = await remove_hackernews_story(url)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Story not found")
+    return {"deleted": True, "url": url}
+
+
+# =====================================
+# HACKERRANK (existing)
+# =====================================
 
 HACKERRANK_API = (
     "https://www.hackerrank.com/rest/contests/master/challenges"
 )
-
-
-@app.get("/")
-def home():
-    return {"message": "HackerRank API test server is running"}
 
 
 @app.get("/hackerrank-test")
@@ -130,6 +175,24 @@ async def hackerrank_test():
             status_code=502,
             detail="HackerRank returned invalid JSON",
         )
+
+
+# =====================================
+# LEGACY ITEMS (keeping for backward compat)
+# =====================================
+
+_items = []
+
+
+@app.post("/add/{item}")
+def add_item(item: str):
+    _items.append(item)
+    return {"message": f"Item added: {item}"}
+
+
+@app.get("/items")
+def get_items():
+    return {"items": _items}
 
 
 if __name__ == "__main__":

@@ -1,3 +1,13 @@
-from .mongodb import remove_github_repository, upsert_github_repositories
+from .mongodb import (
+    remove_github_repository,
+    remove_hackernews_story,
+    upsert_github_repositories,
+    upsert_hackernews_stories,
+)
 
-__all__ = ["remove_github_repository", "upsert_github_repositories"]
+__all__ = [
+    "remove_github_repository",
+    "remove_hackernews_story",
+    "upsert_github_repositories",
+    "upsert_hackernews_stories",
+]
