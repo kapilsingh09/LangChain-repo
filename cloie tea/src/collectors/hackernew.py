@@ -1,8 +1,11 @@
 
 import asyncio
+from datetime import datetime, timezone
 import httpx
 import trafilatura
 import fitz  # PyMuPDF
+
+from src.db import upsert_hackernews_stories
 
 BASE_URL = "https://hacker-news.firebaseio.com/v0"
 
@@ -48,7 +51,7 @@ async def fetch_article(client, url):
         return f"Could not extract article: {e}"
 
 
-async def collect_hackernews(limit=7):
+async def collect_hackernews(limit=7, save_to_db: bool = True):
     async with httpx.AsyncClient(
         timeout=20,
         headers={"User-Agent": "TrendDiscoveryAgent/1.0"}
@@ -89,19 +92,26 @@ async def collect_hackernews(limit=7):
 
             return {
                 "source": "Hacker News",
+                "source_id": str(story.get("id")),
                 "title": story.get("title"),
                 "url": url,
                 "points": story.get("score", 0),
                 "comments": story.get("descendants", 0),
                 "published_at": story.get("time"),
-                "article_text": article_text
+                "collected_at": datetime.now(timezone.utc),
+                "article_text": article_text,
             }
 
         results = await asyncio.gather(
             *(process_story(story) for story in stories)
         )
-            
-        return [item for item in results if item]
+
+        stories_list = [item for item in results if item]
+
+        if save_to_db and stories_list:
+            await upsert_hackernews_stories(stories_list)
+
+        return stories_list
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from src.config.config import GITHUB_TOKEN
+from src.db import upsert_github_repositories
 
 
 # =====================================
@@ -73,7 +74,7 @@ async def fetch_readme(client, full_name):
 # COLLECT GITHUB REPOSITORIES
 # =====================================
 
-async def collect_github_repos():
+async def collect_github_repos(save_to_db: bool = True):
 
     date = (
         datetime.now(timezone.utc)
@@ -191,7 +192,12 @@ async def collect_github_repos():
             *(process_repo(repo) for repo in repos)
         )
 
-    return [repo for repo in repos if repo.get("readme")]
+    filtered_repos = [repo for repo in repos if repo.get("readme")]
+
+    if save_to_db and filtered_repos:
+        await upsert_github_repositories(filtered_repos)
+
+    return filtered_repos
 
 
 # =====================================

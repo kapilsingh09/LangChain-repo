@@ -1,11 +1,13 @@
-from .collector import (
-    collect_and_store_all,
-    collect_and_store_github,
-    collect_and_store_hackernews,
+from .merger import (
+    DATA_DIR,
+    MERGED_DATA_FILE,
+    collect_and_merge_data,
+    save_merged_data_to_file,
 )
 
 __all__ = [
-    "collect_and_store_all",
-    "collect_and_store_github",
-    "collect_and_store_hackernews",
+    "DATA_DIR",
+    "MERGED_DATA_FILE",
+    "collect_and_merge_data",
+    "save_merged_data_to_file",
 ]
