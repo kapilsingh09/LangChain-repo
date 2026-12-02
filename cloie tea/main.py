@@ -1,6 +1,8 @@
+import asyncio
 from fastapi import FastAPI, HTTPException
 import uvicorn
-from src.data import collect_and_merge_data
+
+from src.collectors import collect_github_repos, collect_hackernews
 
 app = FastAPI()
 
@@ -11,21 +13,21 @@ def root():
 
 
 @app.post("/collect")
-async def collect_data(hackernews_limit: int = 7, save_to_file: bool = True):
-    """Collect data from GitHub and Hacker News concurrently, save to DB, and return the collected data."""
+async def collect_data(hackernews_limit: int = 5):
+    """Collect data from GitHub and Hacker News concurrently and return the collected data."""
     try:
-        result = await collect_and_merge_data(
-            hackernews_limit=hackernews_limit,
-            save_to_db=True,
-            save_to_file=save_to_file,
+        github_repos, hackernews_stories = await asyncio.gather(
+            collect_github_repos(),
+            collect_hackernews(limit=hackernews_limit),
         )
         return {
-            "total": result["total"],
-            "counts": result["counts"],
-            "file_path": result["file_path"],
-            "storage": result["storage"],
-            "errors": result["errors"],
-            "data": result["items"],
+            "total": len(github_repos) + len(hackernews_stories),
+            "counts": {
+                "github": len(github_repos),
+                "hackernews": len(hackernews_stories),
+            },
+            "github": github_repos,
+            "hackernews": hackernews_stories,
         }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc

@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from src.config.config import GITHUB_TOKEN
-from src.db import upsert_github_repositories
 
 
 # =====================================
@@ -14,25 +13,12 @@ from src.db import upsert_github_repositories
 
 BASE_URL = "https://api.github.com"
 
-MAX_RESULTS = 50
+TOP_N = 5                   # final number of repos you want
+FETCH_BUFFER = 5            # extra repos fetched in case some have no README
 MIN_STARS = 100
 DAYS_BACK = 7
 README_MAX_CHARS = 12000
 MAX_CONCURRENT_REQUESTS = 5
-TOTAL_REPOS_TO_FETCH = 5
-
-QUERIES = [
-    "AI",
-    "machine-learning",
-    "deep-learning",
-    "LLM",
-    "AI agents",
-    "generative-ai",
-    "computer-vision",
-    "natural-language-processing",
-    "RAG",
-    "MLOps",
-]
 
 HEADERS = {
     "Accept": "application/vnd.github+json",
@@ -71,92 +57,61 @@ async def fetch_readme(client, full_name):
 
 
 # =====================================
-# COLLECT GITHUB REPOSITORIES
+# COLLECT TOP GITHUB REPOSITORIES
 # =====================================
 
-async def collect_github_repos(save_to_db: bool = True):
+async def collect_github_repos(limit: int = TOP_N):
 
     date = (
         datetime.now(timezone.utc)
         - timedelta(days=DAYS_BACK)
     ).strftime("%Y-%m-%d")
 
-    repositories = {}
-
+    # ---------- 1. Single search: top repos by stars, any topic ----------
     async with httpx.AsyncClient(
         headers=HEADERS,
         timeout=30
     ) as client:
 
-        # Search repositories
-        for category in QUERIES:
+        params = {
+            "q": f"created:>={date} stars:>={MIN_STARS}",
+            "sort": "stars",
+            "order": "desc",
+            "per_page": limit + FETCH_BUFFER,
+        }
 
-            query = (
-                f"{category} pushed:>={date} "
-                f"stars:>={MIN_STARS}"
-            )
+        response = await client.get(
+            f"{BASE_URL}/search/repositories",
+            params=params
+        )
 
-            params = {
-                "q": query,
-                "sort": "stars",
-                "order": "desc",
-                "per_page": TOTAL_REPOS_TO_FETCH,
-            }
+        response.raise_for_status()
 
-            response = await client.get(
-                f"{BASE_URL}/search/repositories",
-                params=params
-            )
-
-            response.raise_for_status()
-
-            data = response.json()
-
-            for repo in data.get("items", []):
-
-                repo_id = repo["id"]
-
-                repositories[repo_id] = {
-                    "source": "github",
-                    "source_id": str(repo_id),
-                    "name": repo["full_name"],
-                    "title": repo["name"],
-                    "description": repo["description"],
-                    "url": repo["html_url"],
-                    "stars": repo["stargazers_count"],
-                    "forks": repo["forks_count"],
-                    "language": repo["language"],
-                    "topics": repo["topics"],
-                    "created_at": repo["created_at"],
-                    "updated_at": repo["updated_at"],
-                    "pushed_at": repo["pushed_at"],
-                    "collected_at": datetime.now(
-                        timezone.utc
-                    ),
-                }
-
-            print(
-                f"Collected {len(data.get('items', []))} "
-                f"repositories for {category}"
-            )
-
-            await asyncio.sleep(1)
-
-    # Apply minimum stars and maximum result limit
-    repos = sorted(
-        repositories.values(),
-        key=lambda repo: repo["stars"],
-        reverse=True
-    )
+        items = response.json().get("items", [])
 
     repos = [
-        repo for repo in repos
-        if repo["stars"] >= MIN_STARS
-    ][:MAX_RESULTS]
+        {
+            "source": "github",
+            "source_id": str(repo["id"]),
+            "name": repo["full_name"],
+            "title": repo["name"],
+            "description": repo["description"],
+            "url": repo["html_url"],
+            "stars": repo["stargazers_count"],
+            "forks": repo["forks_count"],
+            "language": repo["language"],
+            "topics": repo["topics"],
+            "created_at": repo["created_at"],
+            "updated_at": repo["updated_at"],
+            "pushed_at": repo["pushed_at"],
+            "collected_at": datetime.now(timezone.utc),
+        }
+        for repo in items
+    ]
 
-    print(f"\nSelected {len(repos)} repositories")
+    print(f"Found {len(repos)} candidate repositories")
 
-    # Fetch READMEs concurrently
+    # ---------- 2. Fetch READMEs concurrently ----------
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
 
     async with httpx.AsyncClient(
@@ -192,11 +147,14 @@ async def collect_github_repos(save_to_db: bool = True):
             *(process_repo(repo) for repo in repos)
         )
 
-    filtered_repos = [repo for repo in repos if repo.get("readme")]
+    # ---------- 3. Keep only repos with README, then top N ----------
+    filtered_repos = [
+        repo for repo in repos if repo.get("readme")
+    ][:limit]
 
-    if save_to_db and filtered_repos:
-        await upsert_github_repositories(filtered_repos)
+    print(f"\nSelected top {len(filtered_repos)} repositories")
 
+  
     return filtered_repos
 
 
@@ -208,25 +166,19 @@ async def main():
 
     repos = await collect_github_repos()
 
-    readme_count = sum(
-        bool(repo.get("readme"))
-        for repo in repos
-    )
-
     print("\n========== RESULTS ==========")
     print(f"Total repositories: {len(repos)}")
-    print(f"READMEs fetched: {readme_count}")
 
-    for repo in repos[:5]:
+    for i, repo in enumerate(repos, start=1):
 
-        print("\nRepository:", repo["name"])
+        print(f"\n#{i} Repository:", repo["name"])
         print("Stars:", repo["stars"])
         print("Language:", repo["language"])
         print("Description:", repo["description"])
         print("URL:", repo["url"])
 
         if repo.get("readme"):
-            print("\nREADME preview:")
+            print("README preview:")
             print(repo["readme"][:300])
 
 

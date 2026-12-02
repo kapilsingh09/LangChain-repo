@@ -1,0 +1,2338 @@
+================================================================================
+TRENDING TECH DIGEST (GITHUB FIRST, THEN HACKER NEWS)
+Generated At (UTC): 2026-12-02T14:07:38.889262+00:00
+Total Items: 15 (GitHub: 10, Hacker News: 5)
+================================================================================
+
+################################################################################
+SECTION 1: GITHUB TOP 10 TRENDING REPOSITORIES
+################################################################################
+
+--- [GITHUB #1] ---
+Source: github
+Title: nvdriver
+Full Name: QuixiAI/nvdriver
+URL: https://github.com/QuixiAI/nvdriver
+Stars: 5062
+Forks: 657
+Language: Rust
+Topics: None
+Created At: 2026-11-27T20:42:34Z
+Updated At: 2026-12-02T13:49:26Z
+Description: No description
+
+README:
+# nvdriver
+
+<img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/a8c2c70c-a365-4ad2-a738-7e89e749555e" />
+
+I am taking applications for co-maintainer, if you have been contributing and wish to help maintain this project, please reach out.  eric@quixi.ai
+
+**`nvdriver` (`nvidia_rs.ko`) is a clean-room, open-source `#![no_std]` Rust Linux kernel driver for NVIDIA GPUs** — built to be a drop-in replacement for NVIDIA's proprietary kernel driver while giving you back full control of the hardware you own. It works out of the box with unmodified NVIDIA userspace (`CUDA`, `PyTorch`, `cuDNN`, `NCCL`, `llama.cpp`, `nvidia-smi`, `NVENC`/`NVDEC`) and unmodified stock companion modules (`nvidia-uvm.ko`, `nvidia-modeset.ko`, `nvidia-drm.ko`), without reproducing the artificial software locks NVIDIA ships in its closed driver. That means PCIe & BAR1 P2P across consumer and datacenter GPUs, Resizable BAR1 enabled by default, GPUDirect RDMA, unlocked NVENC sessions, no vGPU/hypervisor/CSP allowlists, and native support for pre-GSP architectures (Maxwell, Pascal, Volta) alongside modern Turing–Blackwell–Rubin GSP-RM GPUs. On **Tesla V100 (GV100)** cards, `nvdriver` also unlocks HBM2 memory clocks to **1107 MHz (V100S factory spec, +26.2% memory bandwidth, `1,041.7 GB/s` per card / `8.33 TB/s` across 8× V100)** alongside dynamic P0 boost (`1290 MHz` all-bin stable default / `1425 MHz` golden-bin OC, `1380 MHz` XBAR, and a 1 Hz on-die thermal guard) and live hardware `nvidia-smi` telemetry — made possible by the pioneering hardware research of **[arikamidotnet](https://github.com/arikamidotnet)** and **[FBR-ROM/FBR-RAM-Downloader](https://github.com/FBR-ROM/FBR-RAM-Downloader)**.
+
+---
+
+## Why `nvdriver`?
+
+- **Drop-In Compatibility:** Runs unmodified `libcuda.so`, `libnvidia-ml.so`, `nvidia-smi`, `libnvidia-encode.so`, `libnvcuvid.so`, PyTorch, cuDNN, NCCL, and `llama.cpp` — plus unmodified stock `nvidia-uvm.ko` and `nvidia-modeset.ko` / `nvidia-drm.ko` via exact `CONFIG_MODVERSIONS` bridges.
+- **Unlocks Artificial Software Restrictions:** Removes NVIDIA's closed-driver product-tier and chipset gates — enabling **PCIe & Dynamic BAR1 P2P** (`RMDynBar1P2PEnable=1` + `RMDisableFeatureDisablement=1`, including optional PCIe P2P Atomics), **Resizable BAR1** by default, **Native Linux `dma-buf` + `P2PDMA` / GPUDirect RDMA**, unrestricted **NVENC** sessions/telemetry, **CMP Mining Card Full Compute Unlock** (`CMP 100-210`, `170HX`, `90HX`, `70HX`, `50HX`, `40HX`, `30HX`), **Ada Lovelace SM Speed-Select Tensor Unlock** (`unlock_ada_tensor=1`), **Unprivileged Hardware Profiling** (`unpriv_profiling=1` default for non-root `ncu`/`nsys`/CUPTI), **Zero-Reboot Dynamic ECC Toggle** (`disable_ecc=1`), and **vGPU / SR-IOV** without CPUID or GRID licensing timers.
+- **+26.2% Tesla V100 Memory Bandwidth Out of the Box (`1,041.7 GB/s` / `8.33 TB/s` on 8× V100):** On the tested V100-SXM2-32GB system, nvdriver raised HBM2 clocks from the stock `877.5 MHz` cap to **`1107.0 MHz`** (`v100_hbm_ndiv=82`, V100S factory spec) with dynamic P0 boost (`1290 MHz` all-bin stable GPC / `1380 MHz` XBAR + 1 Hz thermal guard, `1425 MHz` configurable), live runtime-writable sysfs clocks (no module reload), per-partition lock verification, automatic rollback on error, and clean restore on unload — thanks to **[arikamidotnet](https://github.com/arikamidotnet)** and **[FBR-ROM/FBR-RAM-Downloader](https://github.com/FBR-ROM/FBR-RAM-Downloader)**.
+- **Live Hardware Telemetry (`nvidia-smi` / NVML + Native Linux `/sys/class/hwmon`):** Exposes per-GPU Linux `hwmon` sensors (`temp1_input`, `power1_average`, `in0_input`, `gpc_clock_mhz`, `mem_clock_mhz`, `gpu_util_pct`, `mem_util_pct` for `lm-sensors`, `btop`, `nvtop`, and Prometheus `node_exporter`) alongside NVML/RMAPI telemetry (PROM BIT VBIOS version `88.00.80.00.01`, hardware `NV_PPWR_PMU_IDLE_COUNT` GPU & memory utilization counters `0x2080a097` / `0x20802087`, and PMGR I2C INA3221 power probe).
+- **x86_64 & ARM64 / SBC PCIe Support (`ARCH=arm64`):** Builds for both `x86_64-unknown-none` and `aarch64-unknown-none` (`-C target-feature=-neon,-fp-armv8`) with explicit non-coherent DMA cache sync (`dma_sync_single_for_cpu`/`device`) for ARM64 PCIe boards (RK3588, Ampere Altra, Apple Silicon Linux).
+- **Maxwell Through Blackwell & Rubin in One Driver:** Supports pre-GSP GPUs (Maxwell, Pascal, Volta) natively in Rust alongside Turing, Ampere, Hopper, Ada Lovelace, Blackwell (`620.70.06` GSP-RM default, `580` compat), and Rubin (`GR100`).
+- **Built in `#![no_std]` Rust with Strict Kernel Hygiene:** Pure `#![no_std]` Rust core statically linked into a minimal Linux C shim, passing the full kernel ABI & hardening audit (zero GOT relocations, zero SIMD/x87, zero `memcpy`/`memset`/`memmove`/`strlen` runtime leaks, zero unwind sections, every stack frame `<= 1,024` bytes, plus `CONFIG_MITIGATION_RETHUNK`, `CONFIG_MITIGATION_SLS`, `CONFIG_X86_KERNEL_IBT`, and `CONFIG_CALL_PADDING` support across Linux 5.15–7.0+).
+- **Verified on Real 8-GPU Hardware:** Battle-tested side-by-side against stock NVIDIA `580.178.04` on **8× physical Tesla V100-SXM2-32GB (256 GiB VRAM)** — passing 77/77 CUDA Parity Suite checks, 8-GPU PyTorch/NCCL `AllReduce` (`59.71 GB/s` BusBW, `max_err = 0.0`), 8-GPU `8.33 TB/s` HBM2 STREAM Triad, multi-GPU FP16/FP32 GEMM & `llama.cpp`, 25.781 Gbps NVLink 2.0, H.264/HEVC NVENC & NVDEC, S3/S4 suspend/resume, and automatic Xid 31 fault recovery with clean module unload.
+
+---
+
+## Performance vs. Proprietary NVIDIA `580.178.04` (Tesla V100-SXM2-32GB)
+
+### Single-GPU & 2-GPU NVLink Head-to-Head (Identical VFIO VMs, `0000:b2/b3:00.0`)
+
+| Benchmark | Proprietary `580.178.04` | **`nvdriver` (Default)** | Delta |
+|---|---:|---:|---:|
+| **PyTorch STREAM Triad** (768 MiB) | `821.85 GB/s` | **`1,041.72 GB/s`** | **+26.8% (>1 TB/s!)** |
+| **HBM2 D2D Copy** (512 MiB) | `819.01 GB/s` | **`1,013.65 GB/s`** | **+23.8%** |
+| **FP16 Tensor Core GEMM** (8192³) | `97.69 TFLOPS` | **`107.17 TFLOPS`** | **+9.7%** |
+| **FP32 GEMM** (8192³) | `14.18 TFLOPS` | **`14.37 TFLOPS`** | **+1.3%** |
+| **Memory-Bound LayerNorm + GELU** | `2.612 ms` | **`2.126 ms`** | **1.23× faster** |
+| **`llama.cpp` Prompt Eval (`pp512`)** | `31,067 tok/s` | **`34,884 tok/s`** | **+12.3%** |
+| **Transformer Layer Fwd + Bwd** | `13.245 ms` | **`12.885 ms`** | **+2.7% faster** |
+| **CUDA Graph 50-op Replay** | `76.17 µs` | **`80.20 µs`** | **95.0% parity** |
+| **PCIe Pinned H2D / D2H** (256 MiB) | `12.39 / 13.16 GB/s` | **`12.40 / 13.16 GB/s`** | **100% parity** |
+| **2-GPU NVLink 2.0 `NV2` Bidir / Unidir** | `94.0 / 48.1 GB/s` | **`96.98 / 48.49 GB/s`** | **+3.2% (25.781 Gbps)** |
+
+### Bare-Metal 8× Tesla V100-SXM2-32GB (`geodd03`, 256 GiB VRAM)
+
+| Workload | Measured on `nvidia_rs.ko` |
+|---|---|
+| **8× V100 HBM2 STREAM Triad (`1107 MHz`)** | **`8,334.1 GB/s` (`8.33 TB/s`)** aggregate (`1,041.3–1,041.9 GB/s` per GPU) |
+| **8-GPU PyTorch/NCCL `AllReduce` (FP16 256 MiB)** | **`59.71 GB/s` BusBW** (`34.12 GB/s` AlgBW, `max_err = 0.0`) |
+| **8-GPU PyTorch DDP Transformer (92.4M, FP16 AMP)** | **`497,072 tok/s`** (`970.8 samples/s`, **`275.4 TFLOPS`** eff., `0.0e+00` weight parity) |
+| **8-GPU Simultaneous FP16 / FP32 GEMM (`8192³`)** | **`776.14 TFLOPS` FP16 / `103.44 TFLOPS` FP32** aggregate (`1290 MHz`, `97.00–97.03 TFLOPS`/GPU; `106.8 TFLOPS`/GPU @ `1425 MHz`) |
+| **8-GPU Layer-Split `llama.cpp` (`-sm layer`, 256 GiB)** | **`30,169.8 tok/s` `pp512`**, **`492.28 tok/s` `tg128`** across all 8 GPUs |
+
+See [docs/PARITY_AND_UNLOCKS.md](docs/PARITY_AND_UNLOCKS.md) for the complete 3-way benchmark breakdown (including stock-clock `877.5 MHz` vs. unlocked `1107 MHz` HBM2).
+
+---
+
+## Supported GPUs (At a Glance)
+
+| Family | Representative GPUs | Status |
+|---|---|---|
+| **Volta (`GV100`)** | Tesla V100 PCIe / SXM2 16GB & 32GB, Quadro GV100, Titan V, **CMP 100-210** | **Live physical silicon verified (0-diff)** on 8× V100-SXM2-32GB (with default `1107 MHz` HBM2 + dynamic P0 boost + 25.781 Gbps NVLink 2.0) |
+| **Maxwell & Pascal** | GTX 750–1080 Ti, Titan X, Tesla M40/M60/P4/P40/P100, P102-100 | **Native Rust HALs, HS-Falcon ACR extraction, arch class/SM/runlist tables & Unicorn-verified offline** *(community silicon validation in progress)* |
+| **Turing, Ampere, Hopper, Ada, Blackwell, Rubin** | RTX 20/30/40/50 series, T4, A100, H100/H200, L40S, B100/B200/GB200, GR100, **CMP 30HX–170HX** | **GSP-RM `580.178.04` multi-gen runtime (`ga10x_gsp.rs` + Hopper/Blackwell FMC) & `620` framing wired** *(verified on RTX 3090, RTX 3050 Ti Laptop, RTX 4060)* |
+
+For the full **43-chip architecture matrix**, **verified workload parity table**, and **disassembly-backed table of unlocked NVIDIA restrictions**, see **[docs/PARITY_AND_UNLOCKS.md](docs/PARITY_AND_UNLOCKS.md)**.
+
+---
+
+## Quick Start
+
+### Prerequisites
+- Linux `x86_64` or `arm64` (`aarch64`) with kernel headers (`/lib/modules/$(uname -r)/build`)
+- Rust toolchain with `x86_64-unknown-none` (or `aarch64-unknown-none` for ARM64/SBCs) target
+- Existing NVIDIA userspace libraries (`libcuda.so`, `nvidia-smi`, etc.)
+
+### Build & Validate
+```sh
+# Build nvidia_rs.ko and run the 30-step unit, oracle, QEMU guest & kernel-hygiene gate
+sh tools/validate_all.sh
+
+# ARM64 / SBC PCIe build (RK3588, Ampere Altra, Apple Silicon Linux)
+ARCH=arm64 make modules
+
+# Optional: x86_64 Unicorn binary oracles & companion module bridges
+python3 tools/mock_gv100_diff.py
+make uvm-bridge && python3 tools/check_uvm_symbol_conformance.py
+make modeset-bridge && python3 tools/check_modeset_symbol_conformance.py
+```
+
+### Install & Useful Module Options
+Use `./install.sh` (zero-friction defaults: `runtime_engines=1`, `pci_target=*`, `BIND_DEV_NODES=1`, auto-extracts pre-GSP firmware packs + copies GSP blobs, writes `/etc/modprobe.d/nvdriver.conf` and udev rules, supports Secure Boot MOK signing, and on Volta `GV100` / Tesla V100 installs pinned [`volta-forever`](https://github.com/nbald/volta-forever) for CUDA 13 compatibility — pass `SKIP_VOLTA_FOREVER=1` to opt out). Or override defaults in `/etc/modprobe.d/nvdriver.conf`:
+
+```text
+options nvidia_rs pci_target=* runtime_engines=1
+```
+
+Key tunable parameters:
+- `v100_hbm_ndiv=82` *(default, runtime-writable `0644`)* — GV100 / CMP 100-210 HBM2 clock divider (`82` = `1107 MHz` V100S spec / +26.2%, `80` = `1080 MHz` / +23%, `78` = `1053 MHz` / +20%, `0` = stock `877.5 MHz`). One V100-PCIe-32GB field report observed inference hangs or NaN results at 1107 and 1053 MHz, including when the divider was set at module load. The same system ran the reported workload at stock clocks. Results vary by card. [Issue #76](https://github.com/QuixiAI/nvdriver/issues/76)
+- `v100_hbm_ndiv_map=""` *(optional, runtime-writable `0644`)* — Per-PCI-BDF GV100 HBM2 NDIV overrides (e.g. `v100_hbm_ndiv_map="0000:81:00.0=67,82:00.0=82"`), falling back to `v100_hbm_ndiv` for unlisted GPUs.
+- `v100_p0_gpc_ndiv=190` *(default, runtime-writable `0644`, auto-capped to `172` / `1290 MHz` unless Level-3 HS voltage scaling succeeds)* — GV100 dynamic P0 boost GPC NAFLL divider; can be updated live via `/sys/module/nvidia_rs/parameters/v100_p0_gpc_ndiv` without reloading the module.
+- `v100_p0_gpc_ndiv_map=""` *(optional, runtime-writable `0644`)* — Per-PCI-BDF GV100 P0 GPC NDIV overrides (e.g. `v100_p0_gpc_ndiv_map="0000:81:00.0=172,82:00.0=190"`), falling back to `v100_p0_gpc_ndiv` for unlisted GPUs.
+- `v100_p0_volt_uv=0` *(default, experimental)* — Optional GV100 LOGIC rail voltage target in µV (hard-clamped to `[800_000, 1_050_000] µV` in `<= 25 mV` steps; `0` keeps VBIOS boot voltage and caps GPC to `1290 MHz`).
+- `unlock_ada_tensor=0` *(opt-in)* — Pre-GSP Ada Lovelace (`AD10x` / RTX 40-series) SM Speed-Select FP32-accumulate Tensor Core unlock (`SS0 = 0x88888888`, `SS1 = 0x8`, PLM-guarded).
+- `dyn_bar1_p2p=1` *(default)* — Enables Dynamic BAR1 P2P (`RMDynBar1P2PEnable=1` + `RMDisableFeatureDisablement=1` + `RMForceP2PType=2`) in the GSP-RM registry alongside `EnableResizableBar=
+
+--- [GITHUB #2] ---
+Source: github
+Title: opengame
+Full Name: nexu-io/opengame
+URL: https://github.com/nexu-io/opengame
+Stars: 4808
+Forks: 722
+Language: TypeScript
+Topics: agent-skills, ai-agents, ai-game-generator, claude-code, codex, deepseek, deepseek-harness, dsh, game-development, game-engine, indie-game, local-first, mcp, mini-games, playable-ads, threejs, unity, unreal-engine, vibe-coding, wechat-minigame
+Created At: 2026-11-25T10:35:45Z
+Updated At: 2026-12-02T13:47:58Z
+Description: The Super Game Agent — ship your first $100K game with AI. Unity & Unreal for 20+ coding agents (Claude Code, Codex, DeepSeek) with 100+ viral games to remix. Publish 3D & mini-games to TapTap, WeChat, Douyin, Telegram & itch.io, and playable ads to 9 networks (AppLovin, Meta, TikTok & more).
+
+README:
+<p align="center"><img src="docs/readme/opengame-logo.svg" width="400" alt="OpenGame"></p>
+
+<p align="center"><strong>The First Super Game Agent — Ship Your First $100K Game</strong></p>
+
+<p align="center">
+  <img src="docs/readme/opengame-hero.webp" width="100%" alt="OpenGame — The First Super Game Agent. Remix, re-style, test, and publish playable 3D, anime, pixel, and 9:16 mini-games from 25 built-in playable templates across 22 local AI agents.">
+</p>
+
+<p align="center">
+  <a href="package.json"><img src="docs/readme/badges/node.svg" alt="Node.js 22.18+"></a>
+  <a href="LICENSE"><img src="docs/readme/badges/license.svg" alt="Apache 2.0 license"></a>
+  <a href="https://github.com/nexu-io/open-design"><img src="docs/readme/badges/built-by-opendesign.svg" alt="Built by OpenDesign"></a>
+</p>
+
+<p align="center">
+  <a href="https://go.open-design.ai/?utm_source=github&amp;utm_medium=referral&amp;utm_campaign=opengame&amp;utm_content=readme_en"><img src="docs/readme/badges/opendesign-go.svg" alt="OpenDesign Go model subscriptions" /></a>
+  <a href="https://discord.com/invite/M7NnHS9gNa"><img src="docs/readme/badges/discord.svg" alt="Join the OpenGame Discord" /></a>
+  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=b6cs46dc-acb2-48ed-941d-c45642ead841"><img src="docs/readme/badges/feishu.svg" alt="Join the OpenGame Feishu group" /></a>
+  <a href="https://x.com/OpenDesignHQ"><img src="docs/readme/badges/x-opendesignhq.svg" alt="OpenDesign on X (@OpenDesignHQ)" /></a>
+  <a href="https://x.com/OpenDesignDevs"><img src="docs/readme/badges/x-opendesigndevs.svg" alt="OpenDesign Developers on X (@OpenDesignDevs)" /></a>
+  <a href="https://www.youtube.com/channel/UChtshixMhvtgBWzoD9R_Qfg"><img src="docs/readme/badges/youtube.svg" alt="OpenDesign on YouTube" /></a>
+</p>
+
+<p align="center"><a href="#quick-start">Quick Start</a> · <a href="#agent-wall">Agents</a> · <a href="#showcase">Playable Templates</a> · <a href="#features">Why OpenGame</a> · <a href="#publish-monetize">Publish &amp; Monetize</a> · <a href="#technical-guide">Setup &amp; MCP</a> · <a href="#community">Community</a></p>
+
+<div align="center">
+
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
+</div>
+
+# Introducing OpenGame
+
+OpenGame is **the first open-source Super Game Agent** — turning **DeepSeek (DSH)**, **Claude Code**, **Codex**, or any of your local coding agents into an AI Unreal Engine / Unity and full-stack game studio. Go from a single idea to **AAA-grade 3D worlds** or **monetization-ready viral mini-games** in one end-to-end pipeline.
+
+- 🚀 **Build AAA-Grade 3D Games with Your Agent.** Drive full-stack 3D gameplay, art, music, and voice straight from **DeepSeek (DSH)**, **Claude**, **Codex**, or **Gemini** — from one prompt to playable 3D action, racing, and open-world games.
+- 🎮 **One-Click Remix & Re-style Any Game.** Start from **25 built-in playable templates** (3D, voxel, anime, pixel & 9:16 hits) with full editable source — keep proven mechanics while swapping characters, worlds, and art styles in minutes.
+- 💰 **Ship Your First $100K Game: Create → Verify → Monetize.** Automated logic checks, balance simulation, headless playtesting, covers, and gameplay trailers — publish to **8 game platforms** (including **TapTap** Agent-guided via official CLI, **WeChat / Douyin / QQ Mini Games**, **Xiaohongshu**, **Telegram**, and **itch.io**) or export **9:16 Playable Ads** for **9 ad networks** (AppLovin, Google Ads, Unity, Meta, TikTok / Pangle, Mintegral, Moloco, Liftoff & MRAID).
+- 🔓 **Full-Stack Open Source (BYOA + BYOK).** Code, art, video, music, voice, SFX, and Three.js 3D are all open source — plug in your favorite [local agent](#agent-wall) and own API keys, or connect [OpenDesign Go](https://go.open-design.ai/?utm_source=github&utm_medium=referral&utm_campaign=opengame&utm_content=readme_en) (Black Friday lowest-ever discount, with free access to **DeepSeek V4.1 Flash**, **Seedream**, and more).
+
+<a id="quick-start"></a> <a id="快速开始"></a>
+
+## ⚡ Quick Start
+
+### 1. Give one prompt to your local Agent
+
+Paste this instruction into **DeepSeek TUI / Harness**, **Claude Code**, **Codex**, **WorkBuddy**, **Cursor**, **Gemini CLI**, or any of the [22 supported local agents](#agent-wall):
+
+```text
+Follow https://github.com/nexu-io/opengame/blob/main/docs/opengame-setup.md to connect OpenGame to this agent and open the Game Studio template gallery.
+```
+
+### 2. Install the Main OpenGame Skill with Skills CLI
+
+Install the main `opengame` entry Skill (which guides local setup and routes into `openmotion-game` + 18 game craft, 3C, animation, playable-ad, and QA reference handbooks) with the [Skills CLI](https://github.com/vercel-labs/skills):
+
+```sh
+npx skills add https://github.com/nexu-io/opengame/tree/skills --skill opengame
+```
+
+> Installing the Skill copies the OpenGame entry instructions into your agent (you can also install `--skill openmotion-game` directly). Complete the local Studio & MCP setup below so your agent can call the 12 `openmotion_game_*` tools and open Game Studio.
+
+### 3. Run OpenGame Studio locally from source
+
+Requires **Git**, **Git LFS**, **npm**, and **Node.js 22.18+** (CI pins Node.js 26.11.1). Browse the catalog immediately after startup. Playing or remixing a template downloads its assets on first use. Tidebreaker works offline.
+
+```sh
+git -c filter.lfs.process= -c filter.lfs.smudge= -c filter.lfs.required=false clone --depth 1 --single-branch --branch main https://github.com/nexu-io/opengame.git
+cd opengame
+git lfs install --local --skip-smudge
+npm ci
+npm run build:studio
+npm start
+```
+
+<a id="agent-wall"></a>
+
+**Works with 22 local agents (BYOA)** · [Choose your agent](#choose-agent)
+
+<p align="center"><a href="#choose-agent"><picture><source media="(max-width: 600px)" srcset="docs/readme/agents/local-agents.mobile.png"><img src="docs/readme/agents/local-agents.png" width="100%" alt="WorkBuddy, Codex CLI, Claude Code, OpenCode, Hermes, Antigravity, Gemini CLI, Grok Build, Kimi CLI, Cursor Agent, Qwen Code, Qoder CLI, GitHub Copilot, Pi, Kiro CLI, Kilo, Mistral Vibe, DeepSeek TUI, Reasonix, Aider, Devin, Trae CLI"></picture></a></p>
+
+<a id="showcase"></a>
+
+## 🕹️ Playable Game Templates & Showcase
+
+OpenGame ships with **25 ready-to-play games** right inside [`templates/games/`](templates/games/) — complete with playable HTML5 / Three.js source, artwork, controls, and localization. Play them locally in Game Studio, **Remix** any title with one click, or **Re-style** it into your own IP, theme, or brand.
+
+### 3D, Voxel & Action Games (16:9)
+
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<img src="templates/games/tidebreaker/cover.webp" width="100%" alt="Tidebreaker — 3D storm archipelago speedboat racing"><br>
+<strong>Tidebreaker</strong> · <code>3D · Racing · Three.js</code><br>
+Race a speedboat through a storm-lashed archipelago, jump wave crests, dodge reefs, and beat the tide across eight checkpoints.<br>
+<a href="templates/games/tidebreaker/">Inspect source &amp; DESIGN.md →</a>
+</td>
+<td width="50%" valign="top">
+<img src="templates/games/starlight-bastion/cover.webp" width="100%" alt="Starlight Bastion — Voxel space crystal wave shooter"><br>
+<strong>Starlight Bastion</strong> · <code>Voxel · Shooter · Upgrades</code><br>
+Defend a luminous crystal against five escalating waves of voxel invaders, choosing roguelite upgrades between waves.<br>
+<a href="templates/games/starlight-bastion/">Inspect source &amp; DESIGN.md →</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="templates/games/skyline-courier/cover.webp" width="100%" alt="Skyline Courier — 3D cyberpunk rooftop parkour platformer"><br>
+<strong>Skyline Courier</strong> · <code>3D · Platformer · Cyberpunk</code><br>
+Run, leap, and wall-kick across rain-soaked cyberpunk skyscrapers to deliver three final parcels in 90 seconds.<br>
+<a href="templates/games/skyline-courier/">Inspect source &amp; DESIGN.md →</a>
+</td>
+<td width="50%" valign="top">
+<img src="templates/games/neon-drift/cover.webp" width="100%" alt="Neon Drift — 3D synthwave night highway racer"><br>
+<strong>Neon Drift</strong> · <code>3D · Racing · Cyberpunk</code><br>
+Weave through rain-slick neon highway traffic, chain near-misses to recharge boost, and chase a new distance record.<br>
+<a href="templates/games/neon-drift/">Inspect source →</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="templates/games/comet-guard/cover.webp" width="100%" alt="Comet Guard — Orbital defense space shooter"><br>
+<strong>Comet Guard</strong> · <code>Shooter · Space</code><br>
+Pilot an orbital interceptor in a painted starfield, shatter molten comets, and defend the station through escalating waves.<br>
+<a href="templates/games/comet-guard/">Inspect source →</a>
+</td>
+<td width="50%" valign="top">
+<img src="templates/games/harbor-skirmish/cover.webp" width="100%" alt="Harbor Skirmish — 3D first-person island shooter"><br>
+<strong>Harbor Skirmish</strong> · <code>3D FPS · Grapple &amp; Slide</code><br>
+A stylized 3D first-person shooter on a curved island with double-jump, slide, dash, and grappling-hook mobility.<br>
+<a href="templates/games/harbor-skirmish/">Inspect source →</a>
+</td>
+</tr>
+</table>
+
+### Stylized, Narrative & Atmospheric Games (16:9)
+
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<img src="templates/games/glyph-garden/cover.webp" width="100%" alt="Glyph Garden — Anime fantasy match-3 puzzle"><br>
+<strong>Glyph Garden</strong> · <code>Anime · Puzzle · Fantasy</code><br>
+Trade moonlit petals and trigger cascading combo blooms to reach 2,200 points in 24 moves.<br>
+<a href="templates/games/glyph-garden/">Inspect source →</a>
+</td>
+<td width="50%" valign="top">
+<img src="templates/games/lantern-hop/cover.webp" width="100%" alt="Lantern Hop — Pixel fantasy rooftop platformer"><br>
+<strong>Lantern Hop</strong> · <code>Pixel · Platformer · Fantasy</code><br>
+Guide a scarf-wearing pixel fox across layered moonlit rooftops, double-jumping gaps and collecting glowing paper lanterns.<br>
+<a href="templates/games/lantern-hop/">Inspect source →</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="templates/games/lighthouse-log/cover.webp" width="100%" alt="Lighthouse Log — Anime stormy-night narrative survival"><br>
+<strong>Lighthouse Log</strong> · <code>Anime · Visual novel · Survival</code><br>
+Keep a coastal lighthouse burning through seven stormy nights, rationing fuel and making impossible radio choices.<br>
+<a href="templates/games/lighthouse-log/">Inspect source →</a>
+</td>
+<td width="50%" valign="top">
+<img src="templates/games/last-light/cover.webp" width="100%" alt="Last Light — Torch-beam horror escape"><br>
+<strong>Last Light</strong> · <code>Horror · Atmospheric</code><br>
+Search an abandoned school for three keys before your torch dies while keeping the pursuing shade pinned in your beam.<br>
+<a href="templates/games/last-light/">Inspect source →</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="templates/games/night-train/cover.webp" width="100%" alt="Night Train Letters — Interactive branching story"><br>
+<strong>Night Train Letters</strong> · <code>Visual novel · Branching Narrative</code><br>
+Three unsent letters on a rain-soaked night train to the sea — an intimate branching narrative built in pure HTML.<br>
+<a href="templates/games/night-train/">Inspect source →</a>
+</td>
+<td width="50%" valign="top">
+<img src="templates/games/stack-the-moon/cover.webp" width="100%" alt="Stack the Moon — One-tap moonlit tower stacker"><br>
+<strong>Stack the Moon</strong> · <code>Casual · One-Tap Arcade</code><br>
+Build a moonlit observatory above the clouds one timed stone at a time; chain perfect landings to widen your tower.<br>
+<a href="templates/games/stack-the-moon/">Inspect source →</a>
+</td>
+</tr>
+</table>
+
+### Viral Portrait Mini-Games & Playable Ads (9:16)
+
+Built for mobile thumbs, instant first-frame engagement, short high-retention loops, and **mini-game / play
+
+--- [GITHUB #3] ---
+Source: github
+Title: llm.asm
+Full Name: alesha-pro/llm.asm
+URL: https://github.com/alesha-pro/llm.asm
+Stars: 4725
+Forks: 731
+Language: Assembly
+Topics: assembly, avx2, bare-metal, llm, machine-learning, nasm, osdev, qwen, transformer, x86-64
+Created At: 2026-11-25T07:28:51Z
+Updated At: 2026-12-02T13:45:28Z
+Description: Qwen3-0.6B inference (12 KB), bare-metal bootable OS (22 KB), and from-scratch Mini-GPT trainer with live Braille TUI (32 KB) in 100% pure x86-64 NASM assembly. Zero C, zero libc, zero dependencies.
+
+README:
+<div align="center">
+
+# llm.asm
+
+**AI where it doesn't belong: bare metal, Ring `-1` hypervisors, and Linux kernel eBPF.**  
+*Zero libc. Zero runtime dependencies. Tens of kilobytes.*
+
+[Projects](#projects) · [Benchmarks](#benchmarks) · [Proof](#proof) · [Quick Start](#quick-start) · [Ecosystem](#ecosystem) · [Contributing](#contributing) · [MIT License](LICENSE)
+
+</div>
+
+---
+
+## Projects
+
+| Phase | Target | Size | Stack | Headline Result |
+|---|---|---:|---|---|
+| [`01`](01-qwen3-inference/) | [`01-qwen3-inference/`](01-qwen3-inference/) · `Qwen3-0.6B` static ELF | **15.1 KB** (`15,064 B`) | Pure x86-64 NASM | `126.8 tok/s` (40T), `+18%..+36%` vs `llama.cpp` CPU, `64/64` PyTorch parity |
+| [`02`](02-baremetal-os/) | [`02-baremetal-os/`](02-baremetal-os/) · Bootable Bare-Metal OS | **27.2 KB** (`27,164 B`) | Pure x86-64 NASM | `74–94 ms` boot, `134.9 tok/s` KVM (16 vCPU), Proxmox `0 GB` disk (`55.4 tok/s`) |
+| [`03`](03-minigpt-train/) | [`03-minigpt-train/`](03-minigpt-train/) · Mini-GPT Trainer + TUI | **33.9 KB** (`33,872 B`) | Pure x86-64 NASM | `27,662 tok/s`, `1.0000000000` grad cosine vs PyTorch, `80x24` Braille UI |
+| [`04`](04-ring1-kernel-surgeon/) | [`04-ring1-kernel-surgeon/`](04-ring1-kernel-surgeon/) · Ring `-1` SVM Hypervisor | **75.4 KB** (`75,424 B`) | NASM + zero-libc C | MiniCPM5-2B live kernel crash patcher, `97.54%` pass@1 (`119/122`), `0%` dangerous |
+| [`05`](05-ebpf-jev/) | [`05-ebpf-jev/`](05-ebpf-jev/) · Linux `6.12` eBPF LSM | **21.3 KB** (`21,280 B`) | eBPF C + INT8 RNN | `5.65 µs` median hook, `0` floats, `500/500` `0-LSB` parity, atomic hot-swap |
+| [`06`](06-zero-app-os/) | [`06-zero-app-os/`](06-zero-app-os/) · Zero-App Ephemeral OS | **113 KB** (`115,160 B`) | Pure x86-64 NASM | `0` apps, `0` C, `0 GB` disk, MiniCPM5-2B writes x86-64 games live + Ring-0 `#PF` PATCH in ~0.3s |
+
+---
+
+## Benchmarks
+
+**`Qwen3-0.6B Q8_0` CPU Decode** - AMD EPYC 7642 (47C online, CPU-only `-ngl 0`, `.asmbin` v2 `613.66 MiB` vs GGUF `604.15 MiB`, `pp34 / tg64`, 3-run avg):
+
+| Threads | `llm.asm` (`FAST_Q8=0`) | `llama.cpp` (`Q8_0`) | **`llm.asm` (`FAST_Q8=1`, 15.1 KB)** | **vs `llama.cpp`** | **Bare-Metal OS KVM** |
+|---:|---:|---:|---:|---:|---:|
+| **1** | 7.18 tok/s | 16.63 tok/s | **20.70 tok/s** | **1.24x (+24.5%)** | **23.67 tok/s** |
+| **4** | 28.12 tok/s | 51.08 tok/s | **69.24 tok/s** | **1.36x (+35.6%)** | **78.89 tok/s** |
+| **8** | 53.09 tok/s | 80.79 tok/s | **103.64 tok/s** | **1.28x (+28.3%)** | **118.08 tok/s** |
+| **16** | 77.50 tok/s | 103.03 tok/s | **121.86 tok/s** | **1.18x (+18.3%)** | **134.94 tok/s** |
+| **24** | 91.88 tok/s | 104.11 tok/s | **123.72 tok/s** | **1.19x (+18.8%)** | **132.90 tok/s** |
+| **32** | 96.63 tok/s | 103.82 tok/s | **122.51 tok/s** | **1.18x (+18.0%)** | **133.75 tok/s** |
+| **40** | 98.50 tok/s | 105.08 tok/s | **125.86 tok/s** *(peak 126.81)* | **1.20x (+19.8%)** | - |
+
+<sub>`FAST_Q8=1` uses an INT8xINT8 AVX2+F16C kernel (`vpmaddubsw`/`vpmaddwd`, `.asmbin` v2 FP16 block scales via `vcvtph2ps`), contiguous head-major KV-cache, and parallel GQA; Bare-Metal OS gains another ~10% from 2 MiB huge-page identity mapping (bit-exact across all thread counts).</sub>
+
+---
+
+## Proof
+
+<table>
+<tr>
+<td align="center" width="50%">
+<img src="assets/baremetal-vga.png" alt="Bare-Metal Qwen3-0.6B OS VGA Console" width="480" />
+<br />
+<sub><b>Phase 2:</b> QEMU KVM · AMD EPYC 7642 (16 vCPUs)</sub>
+</td>
+<td align="center" width="50%">
+<img src="assets/proxmox-vm250-vga.png" alt="Proxmox VE VM 0 GB Disk Intel Xeon VGA Console" width="480" />
+<br />
+<sub><b>Phase 2:</b> Proxmox VE · Intel Xeon E5-2670 v3 (0 GB Disk)</sub>
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>Phase 3: Live 80x24 UTF-8 Braille TUI (<code>build/asm-gpt-train</code>, pure assembly)</b></summary>
+
+```text
+╭──────────────────────────────────────────────────────────────────────────────╮
+│ asm-gpt-train │ 100% Pure x86-64 Assembly (Zero libc, AVX2+FMA)              │
+│ L=6 D=192 H=6 FF=512 V=65 │ params=2681664 │ B=16 T=128 │ threads=20         │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Loss Curve (0..400)    ⣿⣿⣿ train   ◆ val    best_val=1.8399                  │
+│ 4.34 ┤◆   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·  │
+│      │⡇                                                                      │
+│ 3.61 ┤⢱   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·  │
+│      │ ⢱                                                                     │
+│ 2.87 ┤· ⠣⣀·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·  │
+│      │    ⠑⠢⠤⣀◆                                                              │
+│ 2.14 ┤·   ·   ·⠉⠉⠑⠒⠒⠢⠤⠤◆⠤⣀⣀⣀⡀⣀⣀◆  ·   · ◆ ·   ·   ·   ·   ·   ·   ·   ·   ·  │
+│      │                      ⠈  ⠉⠉⠉⠊⠉⠊⠒⠊⠒⠊⠒⠔⠒⠢⠤⠤⠔⠢◆⠤⠤⠤⢄⣀⣀⢄◆⣀⣀⣀⣀⡀⣀⣀⢀◆⡀ ⡀⢀   ⣀◆ │
+│ 1.40 ┤·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ⠈  ⠁⠁⠈⠉⠈⠁⠉⠉⠉·⠈ │
+│      └step 0 ───────────────────────── 200 ────────────────────────── 400    │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Step 400/400 [████████████████████████████] 100% │ elapsed 35.2s             │
+│ loss=1.6604  val=1.8399  best=1.8399  gnorm=0.53  lr=0.000200  25470 tok/s   │
+├─ Live Sample (step 400) ─────────────────────────────────────────────────────┤
+│ ROMEO:                                                                       │
+│ Nay, to lond, in if as my kears, some with death.                            │
+│                                                                              │
+│ DUKE VINCENTIO:                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+```
+
+</details>
+
+---
+
+## Quick Start
+
+```bash
+git clone https://github.com/alesha-pro/llm.asm.git && cd llm.asm
+make all   # Builds Phase 1 (asm-llm, test_math), Phase 2 (asm-llm-os.elf), Phase 3 (asm-gpt-train)
+```
+
+- **01 · Qwen3 Inference (`15.1 KB`):** `python3 scripts/export_weights.py --model-dir models/qwen3-0.6b-bf16 --out models/qwen3-0.6b-q8_0.asmbin --scale-dtype fp16 && ./build/asm-llm -m models/qwen3-0.6b-q8_0.asmbin --chat -t 16` → [01-qwen3-inference/README.md](01-qwen3-inference/README.md)
+- **02 · Bare-Metal OS (`27.2 KB`):** `make os-run MODEL=models/qwen3-0.6b-q8_0.asmbin SMP=16` *(or `make os-iso` for BIOS+UEFI ISO; Qwen3.5-2B runs on a separate kernel, `make os-qwen35`)* → [02-baremetal-os/README.md](02-baremetal-os/README.md)
+  - **USB boot:** there is no prebuilt ISO to download - build it with `make os-iso MODEL=models/qwen3-0.6b-q8_0.asmbin` (needs the `grub-pc-bin`, `grub-efi-amd64-bin`, `mtools`, `xorriso` packages from the 02 README). It produces a hybrid BIOS+UEFI ISO at `build/asm-llm-os.iso` (~661 MiB); write that file to a USB stick (e.g. `dd`, Rufus, or balenaEtcher) and boot the machine from USB. Full steps: `02-baremetal-os/README.md`, Option B.
+- **03 · Mini-GPT Trainer (`33.9 KB`):** `./build/asm-gpt-train --data data/tinyshakespeare.txt --steps 400 --seq 128 -t 16 --save checkpoints/shakespeare.ckpt` → [03-minigpt-train/README.md](03-minigpt-train/README.md)
+- **04 · Ring `-1` Kernel Surgeon (`75.4 KB`):** `cd 04-ring1-kernel-surgeon && make hv && python3 verifier/kvm_verifier.py --selftest` → [04-ring1-kernel-surgeon/README.md](04-ring1-kernel-surgeon/README.md)
+- **05 · Linux `6.12` eBPF LSM (`21.3 KB`):** `cd 05-ebpf-jev && bash testbed/build.sh && testbed/run_vm.sh verify` → [05-ebpf-jev/README.md](05-ebpf-jev/README.md)
+- **06 · Zero-App Ephemeral OS (`113 KB`, Pure NASM):** `cd 06-zero-app-os && make && make iso` *(weights + ready-to-boot ISO on [Hugging Face](https://huggingface.co/alesha-pro/I-Deleted-Linux-ZeroApp-2B))* → [06-zero-app-os/README.md](06-zero-app-os/README.md)
+
+<details>
+<summary><b>System Requirements, Repository Layout &amp; Verification Summary</b></summary>
+
+- **Requirements:** x86-64 CPU with **AVX2 + FMA + F16C** (Phases 1–2 also build for AVX + SSE4.1 only with `AVX1=1`, Sandy / Ivy Bridge: [details](01-qwen3-inference/README.md#avx1-build-for-sandy-bridge--ivy-bridge-avx11); `make BUILD=build-sse2 SSE2=1 os` builds the bare-metal OS for any x86-64 CPU, SSE2 only, checked by `scripts/check_isa.py --profile sse2`), `nasm`, and GNU `binutils` (`ld`, `objcopy`). Phase 2 ISOs use `grub-mkrescue` (`grub-pc-bin`, `grub-efi-amd64-bin`, `mtools`, `xorriso`) and `qemu-system-x86_64` (KVM). Phase 4 requires AMD SVM + NPT (`nested=1`) and kernel headers; Phase 5 targets Linux `6.12` (`CONFIG_BPF_LSM=y`). Python (`numpy`, optional `torch`/`transformers`) is only used for offline weight export and reference harnesses.
+- **Repository Map:** [`shared/`](shared/) (3,857-line shared NASM core reused across Phases 1–3), [`01-qwen3-inference/`](01-qwen3-inference/), [`02-baremetal-os/`](02-baremetal-os/), [`03-minigpt-train/`](03-minigpt-train/), [`04-ring1-kernel-surgeon/`](04-ring1-kernel-surgeon/), [`05-ebpf-jev/`](05-ebpf-jev/), [`06-zero-app-os/`](06-zero-app-os/), [`scripts/`](scripts/), [`assets/`](assets/), [`Makefile`](Makefile).
+- **Verification Highlights:**
+  - **Phase 1:** `FAST_Q8=1` matches PyTorch FP32 `Qwen3-0.6B` (`cosine = 0.9996517`, `64/64` exact greedy tokens; `FAST_Q8=0` hits `1.000000000` vs Python Q8_0), deterministic across `1T..40T`.
+  - **Phase 2:** 100% token-exact & byte-identical to Phase 1 across `1..32` KVM vCPUs (`134.9 tok/s` at 16 vCPUs) and real Proxmox VE (`55.4 tok/s`, `0 GB` disk).
+  - **Phase 3:** `1.0000000000` min cosine (`3.35e-8` worst max diff) across all 21 gradient tensors vs PyTorch CPU; 10-step AdamW `max_loss_diff = 4.77e-7`; `val_loss 4.19 -> 1.51` in 4 min.
+  - **Phase 4:** MiniCPM5-2B GRPO achieves `97.54%` pass@1 (`119/122` unseen scenarios vs `16.39%` base, `0%` dangerous continues) and live Ring `-1` `#PF`/`#DE`/`#UD` patching over 24 LAPIC cores.
+  - **Phase 5:** Passed Linux `6.12.118` eBPF verifier (`74` / `5,775` / `6,035` / `21,457` insns / 1M limit, `0` floats, `0` tail calls), `500/500` `0-LSB` parity, `0` false denies / 1,000 across 3,840 unseen workflows (`75%` strict-gate recall, `0.947` evasion F1), and live atomic hot-swap.
+  - **Phase 6:** `115,160 B` (`113 KB`) 100% pure handwritten NASM (`19,138` lines, `0` C, `0` `gcc`), beats `GCC -O3` by `+11.6%` prefill (`277.6` vs `248.7 tok/s`) and `+9.6%` decode (`37.6` vs `34.3 tok/s`) with byte-exact parity, `142.8x` bare-metal Prefix KV-Cache (`13.3s -> 93 ms`), `90.0%` `v2.1` surgical `PATCH@1`, and live 0-shot Flappy Bird / Tetris / Arkanoid on a diskless 2014 Xeon Proxmox VM.
+
+</details>
+
+---
+
+## Ecosystem
+
+**Built on `llm.asm`:**
+- [`ringzero`](https://github.com/tcsenpai/ringzero) - Rust `no_std` Limine OS running the `llm.asm` engine in ring 0.
+- [`jpr5/llm.asm`](https://github.com/jpr5/llm.asm) - AArch64 Linux port of Phase 01 in pure A64 assembly (AWS Graviton, Apple silicon), byte-identical to the x86 engine in its exact mode, plus an HTTP front end and amd64/arm64 container images.
+- [`sapotero/llm.asm-macos`](https://github.com/sapotero/llm.asm-macos) - native macOS (Apple silicon) port of Phase 01 in AArch64 assembly.
+- [`sidx04/llm.asm` (`riscv` branch)](https://github.com/sidx04/llm.asm/tree/riscv) - RISC-V (RV64GC, LP64D) Linux port of Phase 01 in pure riscv64 assembly, built on the AArch64 port above.
+- [`pochi111222/llm.asm-extended`](https://github.com/pochi111222/llm.asm-extended) - UEFI-native bare-metal OS based on `llm.asm`, with 64-bit memory management above 4 GiB and 1-4 core inference.
+
+Building an external port, language binding, or downstream OS on `llm.asm`? Host it in your own repository and open an issue or PR with a link so we can list it here.
+
+## Contributing
+
+We keep `main` strictly focused on zero-bloat x86-64 assembly, bare-metal OSes, hypervisors, and in-kernel ML with hard numerical verification. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR.
+
+**License:** [MIT](LICENSE)
+
+--- [GITHUB #4] ---
+Source: github
+Title: Reloc
+Full Name: Reukix/Reloc
+URL: https://github.com/Reukix/Reloc
+Stars: 4594
+Forks: 1294
+Language: Swift
+Topics: None
+Created At: 2026-11-25T17:29:48Z
+Updated At: 2026-12-02T13:31:58Z
+Description: iOS accessory-level location simulator(iAP2 / MFi-v3 / NMEA)
+
+README:
+<div align="center">
+  <img src="docs/icon.png" alt="Reloc Icon" width="96" height="96" />
+  <h1>Reloc</h1>
+  <p><strong>面向 iPhone 与 iPad 的本机虚拟外设定位模拟工具</strong></p>
+  <p>
+    基于 Swift 与 Objective-C 构建 · 支持简体中文、繁體中文、英文、日文、韩文与阿拉伯文 · 通过本机虚拟外设实现外设级定位注入
+  </p>
+  <p>
+    <strong>中文</strong> · <a href="./README_en.md">English</a> · <a href="./README_ja.md">日本語</a> · <a href="./README_ar.md">العربية</a>
+  </p>
+  <p>
+    <a href="#停更说明"><img src="https://img.shields.io/badge/Status-Discontinued-6E7781?style=flat-square" height="20" /></a>
+    <a href="#系统兼容性"><img src="https://img.shields.io/badge/Platform-iOS%20%7C%20iPadOS%2016.0%2B-0A84FF?style=flat-square" height="20" /></a>
+    <a href="#从源码构建"><img src="https://img.shields.io/badge/Stack-Swift%20%7C%20ObjC-F05138?style=flat-square" height="20" /></a>
+    <a href="#免责声明与许可证"><img src="https://img.shields.io/badge/License-AGPL--3.0-red?style=flat-square" height="20" /></a>
+  </p>
+</div>
+
+---
+
+## 停更说明
+
+> [!NOTE]
+> **本项目现已停止更新与维护。**
+>
+> Reloc 始终免费开源且**仅限用于开发调试**，但因近期出现倒卖、灰黑产滥用及部分不可控原因，决定停止更新与维护，后续不再提供新版本发布、系统兼容适配及技术支持。也请大家注意甄别，切勿花钱购买，更请勿将本项目用于任何灰黑产或违法违规用途。
+
+---
+
+## 简介
+
+**Reloc** 是一款运行在 iPhone 与 iPad 本机的外设级定位模拟应用。应用直接通过系统 `CoreAccessories` 在本机创建虚拟外设连接与 iAP2 端点，完成 iAP2 链路同步、MFi-v3 鉴权及 NMEA-0183（`$GPGGA` / `$GPRMC`）报文流式下发，使系统以标准外设 GPS 身份接收实时坐标。
+
+**无需实体外设、无需电脑、无需设备配对文件、无需代理回环、VPN 或依赖 Wi-Fi**，蜂窝网络下同样可单机完成定位注入。
+
+---
+
+## 核心功能
+
+| 模块 | 能力说明 |
+| :--- | :--- |
+| **定格定位** | 地图点击选点、视野内实时搜索联想（Apple `MKLocalSearch` + OpenStreetMap Nominatim 兜底）、手动输入 WGS-84 / GCJ-02 坐标与海拔、自动查询真实地形海拔、多级反地理编码兜底、选点距真实位置测距与 >15 km 远距离预警、运行中浏览并热更新目标位置 |
+| **轨迹模拟** | 支持 **贴路规划**（多途经点沿路规划、长按拖动途经点微调）、**手绘轨迹**（单指描画操场跑道/公园环线，靠近起点自动平滑闭合）与 **GPX 导入/导出**（GPX 1.0/1.1），支持 **中段起跑**（拖动起跑进度条从路线任意位置出发）；内置步行/跑步/骑行/驾车 4 档预设、实时调速与 **配速（min/km）显示**、拟真配速波动与转弯减速、可选 **模拟红绿灯/短暂停顿**；支持单次/折返/闭合循环及 **目标里程 / 目标圈数自动停止** |
+| **虚拟摇杆** | 独立 **360° 悬浮虚拟摇杆** 自由漫游模式，支持实时推杆转向、4 档快捷速度与自由调速，支持 **锁定航向自动巡航**（后台持续按锁定方向匀速行进） |
+| **多源地图与纠偏** | 默认使用 **Apple 地图（MapKit 原生）** 并内置精确中国大陆多边形 GCJ-02 ↔ WGS-84 双向纠偏（港澳台与海外零偏移）；同时内置免 API Key 的 **全球街道图（Esri） / OpenStreetMap / 全球卫星图** 纯原生 WGS-84 瓦片地图；可选 ±0.6 m 自然微漂移与关闭灵动岛后台提示 |
+| **本机直连与防回弹** | 本机虚拟外设通道断线自动退避重连；提供 **一键刷新定位服务（画中画悬浮倒计时，支持自动 7s/18s 或自定义 7s/15s/30s）**；内置 Surge / Shadowrocket / Loon / Clash 安全防回弹代理规则（仅屏蔽 `gs-loc`，保留 Apple 地图与搜索） |
+| **长时后台保活** | 纯原生定位后台运行（无静默音频冲突与额外功耗）、事件驱动低唤醒循环、单调时钟防校时卡死、瞬态断线与意外退订自动退避自愈 |
+| **快捷指令与自动化** | 提供原生 Apple 快捷指令：**开始虚拟定位**、**开始收藏路线**、**指定坐标定位**（支持 WGS-84/GCJ-02）与 **关闭虚拟定位**（均支持开关画中画浮窗）；同时支持 `reloc://start`、`reloc://route`、`reloc://favorite`、`reloc://stop` URL Scheme |
+| **数据与实测** | 收藏夹支持 **分组标签、关键词搜索与完整编辑（坐标/海拔/备注）**；支持收藏与路线 **JSON 整库备份/迁移与去重合并导入**；内置简中、繁中、英、日、韩、阿 6 语切换（含阿拉伯语 RTL 适配）；内置 `CoreLocation` 实测面板与协议日志 |
+
+---
+
+## 与其他定位方案的差异
+
+非越狱 iOS 生态中常见的单机定位工具主要分为三类技术路线：**本机虚拟外设（Reloc）**、**MitM 网络定位改写（MitM 版 Wloc）** 与 **开发者定位模拟（RoamControl 等）**。三者在注入层级、前置依赖、系统标识与策略兼容性上存在本质区别：
+
+| 对比维度 | Reloc（本机虚拟外设） | MitM 类 Wloc（网络定位改写） | RoamControl（开发者定位模拟） |
+| :--- | :--- | :--- | :--- |
+| **底层原理** | 通过系统 `CoreAccessories` 创建本机虚拟外设与 iAP2 端点，完成 MFi-v3 鉴权后流式注入 NMEA-0183（`$GPGGA` / `$GPRMC`） | 通过代理模块或本地 Packet Tunnel 对 `gs-loc`（`/clls/wloc`）执行 HTTPS 解密（MitM），改写返回的 Wi-Fi / 基站定位坐标 | 通过 `LocalDevVPN` 本地回环与设备配对，调用系统开发者位置模拟服务（与 Xcode `Simulate Location` 同源） |
+| **前置环境依赖** | 仅需签名安装 App；**无需电脑、配对文件、VPN/代理回环或 CA 证书**，蜂窝网络可单机运行 | 需第三方代理工具（Surge / Shadowrocket / Loon / QX 等）或内置 Packet Tunnel，且须**安装并完全信任自签 CA 根证书** | 需安装并连接 **`LocalDevVPN`**、完成设备配对（部分系统首次需借助电脑） |
+| **VPN 槽位占用** | **不占用**（本地 ≤15 km 无需代理；远距离可选防回弹规则可复用现有代理） | **占用**（依赖代理软件或 Packet Tunnel 接管流量） | **占用**（需保持 `LocalDevVPN` 隧道连接，难以直接与其他代理并存） |
+| **`CoreLocation` 来源标识** | `isProducedByAccessory = true`<br>`isSimulatedBySoftware = false`（标准外设 GPS 身份） | `isProducedByAccessory = false`<br>`isSimulatedBySoftware = false`（常规网络定位） | `isProducedByAccessory = false`<br>`isSimulatedBySoftware = true`（系统明确标记为软件模拟） |
+| **受信任资产版本 `1014` 影响** | **不受影响**（不进行 HTTPS MitM 解密，可选防回弹规则仅 `REJECT` 拦截） | **受信任资产版本为 `1014` 时失效，此前版本有效** | **不受影响**（不依赖 `gs-loc` MitM 解密） |
+| **主要局限** | 需自签/侧载安装；>15 km 远距离受 `CLNmeaScreener` 筛查（需配防回弹规则或关闭 Wi-Fi/飞行模式）；后台受 Jetsam 管控 | **受信任资产版本 `1014` 下 MitM 失效**；高版本 iOS `locationd` 缓存顽固，常需飞行模式或重启清缓存 | 需维护设备配对状态与 `LocalDevVPN` 隧道；系统层面带有 `isSimulatedBySoftware = true` 软件模拟标记 |
+
+---
+
+## 系统兼容性
+
+| 设备 / 系统 | 支持状态 | 说明 |
+| :--- | :---: | :--- |
+| **iPhone · iOS 16.0+** | 支持 | 已在 iOS 16.0 及以上未越狱真机实测通过 |
+| **iPad · iPadOS 16.0+** | 支持 | 已在 iPadOS 16.0 及以上真机实测通过，支持 Wi-Fi 与蜂窝版 iPad |
+
+> 本机虚拟外设通道仍需有效的 **MFi-v3** 凭据才能通过系统的外设鉴权。
+
+---
+
+## 使用方式
+
+1. 打开 Reloc，在 **「定位」** 页通过地图选点、地址搜索或手动输入 WGS-84 坐标（自动匹配地形海拔，也支持手动修改），点击 **开始定位**。
+2. 若开始定位后系统位置尚未切换，点击首页的 **「一键刷新定位服务」**，按画中画浮窗提示关闭系统「定位服务」，等待 7 秒后重新开启。
+3. 首页显示 **「外设定位已生效」** 后，即可切换到其他 App 使用。
+4. 结束时点击 **「停止并恢复」**；若系统仍保留旧位置缓存，可按提示执行恢复真实位置的刷新流程。
+
+> 协议握手与数据 ACK 仅代表报文已送达外设通道，定位是否真正生效请以首页状态或 **「实测与日志」** 页的 `CoreLocation` 实测坐标及外设来源标志为准。
+>
+> **远距离提示（>15 km）**：本地 15 km 以内定位与轨迹在正常开启 Wi-Fi 与蜂窝网络下即可持续平滑运行；如模拟距离真实位置超过 15 km 的跨城/跨国坐标或轨迹，建议配置下方 **[远距离防回弹代理规则](#远距离防回弹代理规则)**（屏蔽 `gs-loc`，无需断网），或开启飞行模式并在「设置 → 无线局域网」中彻底关闭 Wi-Fi，以避免系统 `CLNmeaScreener` 按附近 Wi-Fi/基站回弹坐标。
+
+---
+
+## 远距离防回弹代理规则
+
+当模拟坐标与真实位置相距 **>15 km**（跨城 / 跨国）时，iOS `locationd` 会通过 `gs-loc.apple.com` 与 `gs-loc-cn.apple.com` 查询附近 Wi-Fi / 基站数据库以复核位置，可能导致外设定位被 `CLNmeaScreener` 拦截、航位推算冻结或回弹。
+
+通过代理工具仅拒绝（`REJECT`）这两个定位校验域名，即可在**保持正常联网、无需开启飞行模式**的前提下大幅提升远距离与长时后台会话稳定性。可在 App 内 **「设置 → 防回弹代理规则」**（或首页 >15 km 预警条右侧 **「代理规则」** 按钮）一键复制或导出模块文件，也可直接添加以下规则：
+
+**Surge（`.sgmodule`）/ Shadowrocket（`.module`）/ Loon（`.plugin`）**
+
+```ini
+#!name=Reloc Anti-Snapback
+#!desc=Block Apple Wi-Fi/Cell location verification domains (gs-loc) to stabilize long-distance virtual GPS without breaking Apple Maps.
+
+[Rule]
+DOMAIN,gs-loc.apple.com,REJECT
+DOMAIN,gs-loc-cn.apple.com,REJECT
+```
+
+**Clash / Stash / Mihomo**
+
+```yaml
+rules:
+  - DOMAIN,gs-loc.apple.com,REJECT
+  - DOMAIN,gs-loc-cn.apple.com,REJECT
+```
+
+**Quantumult X**
+
+```ini
+[filter_local]
+host, gs-loc.apple.com, reject
+host, gs-loc-cn.apple.com, reject
+```
+
+> **重要提示**：仅屏蔽 `gs-loc.apple.com` 与 `gs-loc-cn.apple.com` 即可，**切勿**泛域名拦截 `ls.apple.com`，否则会导致 Apple 地图底图加载、地点搜索与沿路规划失效。启用规则后，如系统已有旧网络缓存，配合执行一次「一键刷新定位服务」效果最佳。
+
+---
+
+## 快捷指令
+
+Reloc 提供 4 项 iOS 原生 **Apple 快捷指令（App Intents）**，均支持开关「显示画中画刷新浮窗」并支持 `reloc://` URL Scheme：
+
+| 动作名称 | 功能说明 |
+| :--- | :--- |
+| **开始虚拟定位** | 弹窗选择收藏地点（或固定某点）→ 启动虚拟外设定位 → 可选拉起刷新倒计时浮窗并跳转系统「定位服务」页清除缓存（同时输出 `prefs:root=Privacy&path=LOCATION`） |
+| **开始收藏路线** | 直接加载并启动一条已收藏的轨迹路线，可选弹出刷新浮窗并跳转系统「定位服务」页 |
+| **指定坐标定位** | 直接传入任意经纬度（支持 WGS-84 与 GCJ-02）与海拔启动虚拟外设定位，适合 NFC 与自动化联动 |
+| **关闭虚拟定位** | 断开虚拟外设通道 → 可选拉起恢复倒计时浮窗并跳转系统「定位服务」页清除残留缓存，快速切回本机真实 GPS |
+
+> 建议在系统设置中将 Reloc 的定位权限设为 **「始终」**，以保证切换至其他 App 或锁屏后的长时后台稳定性。
+
+---
+
+## 从源码构建
+
+### 环境要求
+
+- macOS 与 Xcode
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）
+
+项目采用纯 Swift + Objective-C 实现，无需 Rust 或额外桥接库。
+
+### 1. 准备 MFi-v3 凭据
+
+自行准备有效的 MFi-v3 凭据并放入以下本地路径（已配置 `.gitignore`，请勿提交到仓库）：
+
+- `Reloc/Resources/MFi/certificate.p7b`
+- `Reloc/Resources/MFi/identity.pk8`
+
+### 2. 生成工程并构建
+
+```bash
+xcodegen generate
+
+xcodebuild build \
+  -project Reloc.xcodeproj \
+  -scheme Reloc \
+  -configuration Release \
+  -sdk iphoneos \
+  -derivedDataPath build/DerivedData \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+### 3. 打包未签名 IPA（可选）
+
+```bash
+rm -rf build/Payload && mkdir -p build/Payload
+ditto build/DerivedData/Build/Products/Release-iphoneos/Reloc.app build/Payload/Reloc.app
+(cd build && zip -qr Reloc.ipa Payload)
+```
+
+在 Xcode 中配置自己的签名直接安装，或对打包后的 `build/Reloc.ipa` 自行签名安装。应用 Bundle ID 为 `dev.reloc.ios`，显示名称为 `Reloc`。
+
+---
+
+## 常见问题
+
+<details>
+<summary><strong>1. 开始定位或停止定位后，系统位置没有立刻切换 / 恢复？</strong></summary>
+
+定位数据进入 `locationd` 后仍可能受到系统筛选与缓存策略影响：
+
+- **开始定位后未切换**：点击首页的 **「一键刷新定位服务」**，按画中画浮窗提示关闭系统「定位服务」7 秒后再重新开启，即可促使系统立即切换到外设定位源。
+- **停止定位后仍停留在旧位置**：Reloc 停止时会释放本机外设端点并恢复本机定位；若室内弱信号下系统仍缓存上次位置，使用停止后的刷新流程即可恢复真实定位。
+</details>
+
+<details>
+<summary><strong>2. 为什么协议日志显示握手 / ACK 成功，但地图位置没有变化？</strong></summary>
+
+iAP2 握手与 NMEA ACK 仅表示数据已成功发送至本机虚拟外设通道，不代表 `locationd` 已采纳该坐标作为当前定位源。请结合首页状态和 **「实测与日志」** 页的 `CoreLocation` 实测数据与 `isProducedByAccessory` 标志判断，必要时执行一次定位服务刷新。
+</details>
+
+<details>
+<summary><strong>3. 为什么默认 Apple 地图在中国大陆会显示「高德地图」？</strong></summary>
+
+受中国大陆测绘合规要求影响，iOS 原生 `MapKit` 在中国大陆环境下会自动使用高德地图底图与角标。如需无高德字样的纯国际 WGS-84 地图，可在地图右侧图层按钮或 **「设置」** 页切换为 **全球街道图 / OpenStreetMap / 全球卫星图**（全部免 API Key）。
+</details>
+
+<details>
+<summary><strong>4. 为什么轨迹定位不生效、出发后不动或中途回弹？</strong></summary>
+
+轨迹定位不生效通常由以下两类系统机制引起：
+
+1. **尚未在起点完成外设锁定**：为避免系统还未切换到外设源就空跑路线，Reloc 启动轨迹后会先在起点高频发送 NMEA，直到 `CoreLocation` 实测确认外设来源（`isProducedByAccessory = true` 且与起点误差 `< 25 m`）后才会真正开始沿轨迹推进；若一直提示「等待锁定起点」，请先执行一次定位服务刷新。
+2. **iOS 底层 `CLNmeaScreener` 远距离筛查拦截**：`locationd` 在接收外设 NMEA 时，会持续比对手机扫描到的附近 **Wi-Fi（约 15 km 阈值）** 与 **蜂窝基站 / LAC（约 1.4 km ~ 149 km 阈值）**：
+   - **本地 15 km 以内轨迹**：正常开启 Wi-Fi 与蜂窝网络即可持续平滑移动；
+   - **超过 15 km 的跨城 / 跨国轨迹**：一旦系统扫描到附近 Wi-Fi 或基站与模拟坐标距离过远，后续移动点位会被 `CLNmeaScreener` 拦截并退化为 `@ClxADL` 航位推算冻结或直接回弹到真实位置（此时 Reloc 会自动原地暂停等待重新锁定）。
+
+**解决方法**：模拟距离真实位置 **超过 15 km** 的连续轨迹时，推荐启用 **[远距离防回弹代理规则](#远距离防回弹代理规则)**（在 Surge / Shadowrocket / Loon / Clash / Quantumult X 中 `REJECT` `gs-loc.apple.com` 与 `gs-loc-cn.apple.com`，可保持正常联网）；或开启 **飞行模式** 并在「设置 → 无线局域网」中彻底关闭 Wi-Fi（控制中心关闭仍会扫描），即可稳定持续沿道路移动。
+</details>
+
+<details>
+<summary><strong>5. 为什么远距离（跨城 / 跨国）定位刷新后仍然不生效？</strong></summary>
+
+画中画浮窗给出的 **7 秒倒计时** 仅是常规近距离场景下的参考时长，**不要完全死守 7 秒提示**：
+
+- 远距离切换坐标时，iOS `locationd` 对本机真实 GNSS、Wi-Fi 与基站融合缓存的保留周期更长，仅关闭 7 秒后立即重新打开，系统仍可能沿用旧缓存并拒绝新的外设坐标。
+- **解决方法**：如果重新开启「定位服务」后位置没有切换成功，请**再次关闭系统「定位服务」，耐心等待更长的时间（例如 15–30 秒，必要时可延长至 45–60 秒，或在设置中将画中画刷新倒计时调整为自动 7s/18s 或 15s/30s）后再重新启用**；若依然受附近网络干扰回弹，请启用 **[防回弹代理规则](#远距离防回弹代理规则)**，或在「设置 → 无线局域网」中彻底关闭 Wi-Fi / 开启飞行模式后再试。
+</details>
+
+<details>
+<summary><strong>6. 为什么不能无限期长时间在后台运行（挂机一段时间后可能中断）？</strong></summary>
+
+Reloc 的本机虚拟外设通道直接运行在 App 进程内，受非越狱 iOS 系统后台管控机制制约，无法像越狱系统守护进程（daemon）一样永久常驻：
+
+1. **系统内存回收（Jetsam）**：在后台挂机期间，若前台使用相机、大型游戏、视频剪辑等高内存占用应用，iOS 会优先清理后台应用进程；一旦 Reloc 被系统终止，虚拟外设通道即刻断开，系统会逐步切回真实 GPS。
+2. **后台定位权限与休眠策略**：若未将定位权限设为 **「始终」**，或设备开启了 **低电量模式**、长时间锁屏进入深度休眠，系统（RunningBoard / CoreLocation）会主动挂起或回收后台定位资格。
+3. **后台周期性网络重校验**：长时间挂机时，系统 `locationd` 仍会定期通过 Wi-Fi / 蜂窝基站复核位置，远距离坐标可能因此被重新拦截或回弹。
+
+**延长稳定运行时间的建议**：
+
+- 在系统设置中将 Reloc 的定位权限设为 **「始终」** 并保持 **「精确位置」** 开启；
+- 远距离（>15 km）长时挂机建议开启 **[防回弹代理规则](#远距离防回弹代理规则)**（屏蔽 `gs-loc.apple.com` 与 `gs-loc-cn.apple.com`）；
+- 关闭 **低电量模式**，挂机期间尽量减少切换高内存消耗应用；
+- 在设置页开启 **「自然微漂移」**，并可将 NMEA 发送间隔适当调大至 **2.0–3.0 秒** 以降低后台 CPU 唤醒频率与功耗；
+- 若会话意外被系统回收，重新打开 Reloc 首页后可直接点击 **「恢复」** 一键续接上次定位。
+</details>
+
+<details>
+<summary><strong>7. 为什么配置了 <code>gs-loc</code> 代理规则后，远距离定格定位仍可能出现 <code>dead_reckoning_screening_block</code> 并回弹？</strong></summary>
+
+日志中的 `dead_reckoning_screening_block` **不是**运动传感器/陀螺仪检测，而是 `CLNmeaScreener` 拦截外设 NMEA 后，`locationd` 的 `@ClxADL` 航位推算模块在 10–30 秒内滑行、垂直精度持续膨胀（`>= 20 m`）并最终回退真实位置的表现；**无论是定格定位还是轨迹模拟，超过 15 km 都会经过同一套筛查机制**。
+
+代理规则可屏蔽 `locationd` 联网查询新瓦片，但在跨城/跨国场景下仍有三种绕开网络的触发途径：
+
+1. **本机离线缓存**：`locationd` 已在本地持久化缓存常驻地（家/公司）的附近 Wi-Fi BSSID 与基站/LAC 瓦片，断网也能命中；
+2. **系统守护进程绕过代理**：`locationd` 属于系统进程，若代理软件未接管系统全局流量，校验请求可能直连；
+3. **本机双频 GNSS 信号**：靠近窗边或户外时，本机卫星芯片无需网络即可搜星并与远距离 NMEA 冲突。
+
+**最稳操作建议**：
+
+- **务必前往「设置 → 无线局域网」彻底关闭 Wi-Fi**（仅在控制中心点击关闭只是断开当前连接，后台仍会持续扫描附近 Wi-Fi 触发筛查）；
+- 需要最高稳定性时，在室内远离强卫星信号处同时开启 **飞行模式 + 设置内彻底关闭 Wi-Fi**；若缓存极其顽固，可先关闭系统「定位服务」并重启手机一次，开机后再开启 Reloc 并打开定位服务。
+</details>
+
+<details>
+<summary><strong>8. 自签安装或导入 IPA 时报错损坏 / Bundle ID 不匹配（如 <code>does not match "Reloc.i"</code>）怎么办？</strong></summary>
+
+在 iOS 上直接通过 **Safari** 下载 GitHub Release 中的 `.ipa` 文件时，部分系统版本存在概率性的下载截断/损坏问题，导致导入 AltStore、SideStore、LiveContainer 或其他自签工具时提示安装包损坏或 Bundle ID 不匹配。
+
+- **解决方法**：避免使用 iOS Safari 直接下载 IPA，改用 **Chrome、电脑端浏览器或第三方下载工具** 重新下载，确认文件完整后再导入签名工具安装。
+</details>
+
+<details>
+<summary><strong>9. 为什么「一键刷新」跳转到了设置首页而不是「定位服务」？可以全自动开关定位吗？</strong></summary>
+
+- **无法自动开关定位服务**：iOS 沙盒严格禁止未越狱第三方 App 修改系统的「定位服务」总开关，因此每次切换远距离坐标或清除顽固缓存时仍需手动开关一次。
+- **无法直接从 App 跳进子菜单**：iOS 18 及更新系统限制第三方 App 直接打开 `App-Prefs:` / `prefs:` 深度链接，因此 App 内按钮只能跳转到系统设置。
+- **一步直达方案**：使用 Reloc 内置的 **Apple 快捷指令**（或在 **「设置 → 快捷指令」** 一键复制 `prefs:root=Privacy&path=LOCATION`），在系统「快捷指令」App 中配合「打开 URL」动作即可一步直达「隐私与安全性 → 定位服务」。
+</deta
+
+--- [GITHUB #5] ---
+Source: github
+Title: f-ck_data_brokers
+Full Name: gary23w/f-ck_data_brokers
+URL: https://github.com/gary23w/f-ck_data_brokers
+Stars: 3909
+Forks: 379
+Language: Python
+Topics: ccpa, cli, data-brokers, data-deletion, gdpr, lgpd, mcp, mcp-server, opt-out, personal-data, pipeda, privacy, privacy-tools, python
+Created At: 2026-11-26T17:53:07Z
+Updated At: 2026-12-02T13:47:14Z
+Description: f*ck_data_brokers.py is a free, open-source Python script that sends opt-out and deletion requests to data brokers on your behalf.
+
+README:
+<a href="https://madebyhuman.iamjarl.com"><img src="https://madebyhuman.iamjarl.com/badges/made-white.svg" alt="Made by Human" width="180" height="60"></a>
+
+# f*ck_data_brokers.py
+
+[![Tests](https://github.com/gary23w/f-ck_data_brokers/actions/workflows/tests.yml/badge.svg)](https://github.com/gary23w/f-ck_data_brokers/actions/workflows/tests.yml)
+[![Stars](https://img.shields.io/github/stars/gary23w/f-ck_data_brokers?style=flat)](https://github.com/gary23w/f-ck_data_brokers/stargazers)
+[![Forks](https://img.shields.io/github/forks/gary23w/f-ck_data_brokers?style=flat)](https://github.com/gary23w/f-ck_data_brokers/forks)
+[![License](https://img.shields.io/github/license/gary23w/f-ck_data_brokers)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/gary23w/f-ck_data_brokers)](https://github.com/gary23w/f-ck_data_brokers/commits/main)
+
+[![Join the Agent Garrett Discord](https://img.shields.io/badge/Discord-Join%20Agent%20Garrett-5865F2?logo=discord&logoColor=white)](https://agent.garrettstimpson.ca/discord)
+
+[![f-ck_data_brokers MCP server](https://glama.ai/mcp/servers/gary23w/f-ck_data_brokers/badges/score.svg)](https://glama.ai/mcp/servers/gary23w/f-ck_data_brokers)
+
+> **Free and open source, for anyone to use. By using it you accept the [policy](policy.md):** you send the letters and you are responsible for them. The people who make this tool are not responsible for how anyone uses it.
+
+I remove people's data from data brokers. It is one of my main part-time jobs, and it has been a wild ride.
+
+All I want to do is help people. In the world of AI, that has become next to impossible. From where I sit, data brokers have ramped up production almost 1000x since GPT-4 came out. Every scraper got smarter, every profile got fatter, and every "people search" site got a hundred cousins.
+
+Then it hit me: I do not have a trillion dollars. By my rough estimate that is what it would cost in compute to clean up everyone's data for them, properly and automatically. I cannot do it for everyone.
+
+I am fed up with what everyone is put through. So here is my response:
+
+**`f*ck_data_brokers.py`**
+
+One Python file. No dependencies. Free. It runs on your computer, keeps your details on your computer, and makes data brokers delete you.
+
+## Star this repository
+
+Every star is one more person these companies have to answer. The more stars, the sooner they learn their lesson.
+
+It costs you one click. It costs them a compliance department.
+
+## The platinum option: let Agent Garrett do it
+
+This tool is free and always will be. It is also work: nearly 900 companies, their excuses, their forms, their silence, and then next month they collect you again.
+
+[Agent Garrett](https://agent.garrettstimpson.ca/remove) is the service I built to do all of it for you. Set it and forget it (you can do it for free with this tool if you cannot afford the subscription!).
+
+**Persistence is guaranteed.** Agent Garrett does not get bored, does not get tired and does not take "use our form" for an answer. A broker can stall a person. It cannot outlast a machine that never stops asking, and that is how removal happens: not with one letter, but with the one that never stops coming.
+
+## Who these people are
+
+Data brokers are companies you have never heard of. They collect your name, your address, your phone number, your relatives and your habits, without asking. They sell all of it to anyone with a credit card. Then they write "we value your privacy" at the bottom of the page and expect you to keep a straight face.
+
+More than 700 of them signed a government registry admitting, in writing, that selling people is their business. That makes them very easy to find.
+
+## What this does to them
+
+1. Gets the list of registered data brokers. All 600 and more.
+2. Writes each one a real legal deletion and opt-out letter in your name, quoting the law where you live.
+3. Sends the letters from your own free mailbox, or hands them to you ready to send.
+4. Reads what they write back and tells you which excuse it is and what to answer.
+5. Chases the ones that go quiet and tells you where to file a complaint about the ones that refuse.
+
+The tool is rude about data brokers. The letters are not. They are firm, correct and legal, because the goal is to leave a broker with nothing to hide behind.
+
+## What you need
+
+- Python 3.8 or newer. Check with `python --version`. If you do not have it, get it free from [python.org](https://www.python.org/downloads/).
+- An email address. A free one is fine.
+
+That is all. No account, no subscription, no AI required.
+
+## Use it without AI
+
+Download `fuck_data_brokers.py`, open a terminal in that folder, and run:
+
+```
+python fuck_data_brokers.py
+```
+
+You get a menu. Go down the list:
+
+1. **Tell it who you are.** Name, email, city, and where you live. No street address, no birthday, no ID. Brokers get the minimum.
+2. **Get the list of data brokers.**
+3. **Write the deletion letters.** It writes 20 at a time.
+4. **Send them.** See below.
+5. Come back when a broker answers, and pick **A broker answered. What now?** Paste the reply. It tells you what they are up to and writes your answer.
+6. Now and then, pick **Chase the quiet ones**. They will be quiet. They are counting on you giving up.
+
+Every menu item is also a command, if you prefer: `python fuck_data_brokers.py --help`.
+
+**Or install it** with pip, lists included:
+
+```
+pip install fuck-data-brokers
+```
+
+Then type `fuck-data-brokers` wherever this page says `python fuck_data_brokers.py`. Update with `pip install -U fuck-data-brokers`.
+
+## Sending the letters, for free
+
+You do not need to pay for an email service. Pick whichever is easier.
+
+**The send page (no setup at all).** After writing letters, the tool gives you a page called `send.html`. Open it in your browser. Each letter has a button that opens it in your email, already addressed and written. Press send. Next. If the button does not open your email, the page also has copy buttons for the address, the subject and the letter. When you are done, run `python fuck_data_brokers.py sent all` so the clock starts.
+
+**Let the tool send them.** Run `python fuck_data_brokers.py send`. It sends through your own mailbox and knows the settings for Gmail, Outlook, Yahoo and iCloud. It asks for an *app password*, which you create in your email account's security settings after turning on two-step sign-in. The password is used once and never saved.
+
+A separate free address just for this is a good idea. Their replies stay out of your real inbox.
+
+## Put it on a schedule
+
+One command does everything that needs no decision from you:
+
+```
+python fuck_data_brokers.py auto
+```
+
+It refreshes the broker list, writes the next 20 letters, writes reminders for brokers that are late, and rebuilds your send page. Run it as often as you like; it never writes to the same broker twice. Add `--send` and it also sends, using the app password in the `FDB_SMTP_PASS` environment variable.
+
+Run it once a week and the whole list is covered in a few months without you thinking about it. On Linux or macOS, add a line to your crontab. On Windows, create a weekly task in Task Scheduler that runs the same command.
+
+```
+0 9 * * 1  python3 /path/to/fuck_data_brokers.py auto
+```
+
+It can read the replies too. `python fuck_data_brokers.py inbox`, or `auto --inbox`, signs in to your mailbox with the same app password, only looks, and acts only on mail from the broker's own domain that names your request. No app password? Paste each reply into `reply`.
+
+## When a broker says "use our form"
+
+Some will not act on an email. They want you on their web form, behind a CAPTCHA, because a company that scrapes the internet with bots would like to be sure you are not a bot.
+
+Run `python fuck_data_brokers.py forms`. You get a page with a link to each broker's own form and copy buttons for exactly what to paste. You fill it in, you do the CAPTCHA, you press submit. Then tell the tool: `python fuck_data_brokers.py sent req-1a2b3c4d`.
+
+If a form demands a photo of your ID, close the tab. They sell personal data. They are not getting more of it from you.
+
+Then tell the tool, so the request does not die there:
+
+```
+python fuck_data_brokers.py noid req-1a2b3c4d
+```
+
+The request carries on in writing without the form. See [What happens when I refuse to send ID?](#what-happens-when-i-refuse-to-send-id)
+
+## Use it with your AI
+
+The tool is also an MCP server, so an AI assistant that supports MCP can do the boring part for you. Add this to your AI app's MCP settings, with the real path to the file:
+
+```json
+{
+  "mcpServers": {
+    "fuck_data_brokers": {
+      "command": "python",
+      "args": ["/path/to/fuck_data_brokers.py", "mcp"]
+    }
+  }
+}
+```
+
+Then say: *"Use fuck_data_brokers to get me deleted from data brokers."*
+
+Your AI will ask who you are, fetch the broker list, write the letters, read the replies you give it, and write the answers. It is told to ask you before sending anything, never to invent your details, never to send an ID, and never to click a link from a broker.
+
+If your AI has a browser, it can fill in a broker's form while you watch. You still do the CAPTCHA and press submit yourself.
+
+They used AI to build a file on you. Use AI to make them delete it.
+
+## What the excuses mean
+
+| They say | It means | The tool does |
+|---|---|---|
+| "Your data has been deleted" | They say it is done | Closes the request |
+| "We found no records" | They hold nothing on you | Closes the request |
+| "We received your request" | A robot said hello | Keeps the clock running |
+| "Please send your ID" | A seller of personal data wants more personal data | Writes a refusal |
+| "Use our form" | They prefer a CAPTCHA to a letter | Puts it on your forms page |
+| "Click this link to confirm" | Maybe real, maybe not | Tells you to check where the link goes; never clicks it |
+| "We need more details" | Same trick, different wording | Writes a refusal |
+| "We cannot process this" | They refused and hoped you would go away | Writes one answer, then a final notice |
+
+A broker that refuses twice gets a final notice with seven days to act. After that, the tool tells you which privacy regulator takes complaints for your law and how to file. Regulators read those.
+
+## What it will never do
+
+- Send your street address, your birthday or your ID.
+- Click a link in a broker's email.
+- Get past a CAPTCHA for you.
+- Write to a broker twice with the same request.
+- Tell you that you are deleted when all it knows is that a letter was sent.
+
+## Where it works
+
+The letter quotes the law of the place you live. You pick it once, in setup.
+
+| You live in | The letter quotes | Who takes complaints |
+|---|---|---|
+| California | California Consumer Privacy Act | California Privacy Protection Agency |
+| Another US state | Your state's privacy law | Your state attorney general |
+| Canada, outside Quebec | PIPEDA | Office of the Privacy Commissioner of Canada |
+| Quebec | Law 25 | Commission d'accès à l'information |
+| European Union, Norway, Iceland or Liechtenstein | GDPR, Articles 17 and 21 | Your national data protection authority |
+| United Kingdom | UK GDPR | Information Commissioner's Office |
+| Brazil | LGPD, Article 18 | ANPD |
+| Australia | Privacy Act 1988, Australian Privacy Principles 7 and 11 | Office of the Australian Information Commissioner |
+| Switzerland | Federal Act on Data Protection, Articles 25, 30 and 32 | Federal Data Protection and Information Commissioner |
+| Mexico | LFPDPPP, Articles 7 and 24 | Secretaría Anticorrupción y Buen Gobierno |
+| South Africa | POPIA, sections 11 and 24 | Information Regulator |
+| Japan | Act on the Protection of Personal Information, Articles 27 and 35 | Personal Information Protection Commission |
+| Chile | Law 19.628, Articles 3, 4 and 12 | A civil court (Chile's data protection agency starts in October 2027) |
+| Argentina | Law 25,326, Articles 16 and 27 | Agencia de Acceso a la Información Pública |
+| Colombia | Law 1581 of 20
+
+--- [GITHUB #6] ---
+Source: github
+Title: foxhound
+Full Name: readmet3xt-lab/foxhound
+URL: https://github.com/readmet3xt-lab/foxhound
+Stars: 3115
+Forks: 470
+Language: Rust
+Topics: None
+Created At: 2026-11-26T21:26:45Z
+Updated At: 2026-12-02T13:49:09Z
+Description: A compatibility layer that runs Xbox Series (GDK) executables on Windows: console Direct3D 12 and GPU shaders translated to PC Direct3D 12/DXIL, plus the console's memory, file, audio and input APIs. Developed and tested against one title so far; contains no game files.
+
+README:
+# foxhound
+
+foxhound is a compatibility layer that runs Xbox Series (GDK) executables on Windows PCs. It is a fork of an
+open-source layer (see *Credits*). It does not emulate the console's processor: an x64 executable runs on the PC's
+processor, and the layer stands in for the console platform around it:
+
+- **Loader**: maps the executable and its DLLs, binds their imports to the layer's own implementations, and runs the
+  few instructions of the console's processor (Zen 2) that a PC's processor may lack.
+- **Graphics**: implements the console's Direct3D 12 variant on the PC's Direct3D 12, and translates the console GPU's
+  native shader code (RDNA 2 instructions) into DXIL. Console memory the GPU reads is mirrored into host resources.
+  Optional: NVIDIA DLSS and frame generation through Streamline, AMD FSR through FidelityFX.
+- **Memory and system**: the console's memory APIs (physical pages, mappings, placeholders), files and storage
+  (including DirectStorage requests), threads and timing, users, saves, packages.
+- **Audio and input**: the console's audio decoding and output, and its gamepad API on XInput, HID pads or keyboard
+  and mouse.
+
+Status: the layer has been developed and tested against one program so far, on NVIDIA RTX cards first. Much of the
+platform is implemented only as far as that program uses it. What the layer needs to know about one program (where
+its patches go, which of its shaders play which role, the tables its texture format needs) lives in a **title
+profile** kept outside this repository (see *Title profiles*). Without one the layer still runs, with the features
+that need a profile off, and the log says so. Measurements and known faults: [docs/status.md](docs/status.md).
+
+> **This repository contains no game files, code or assets**, and none are distributed with its releases. The layer
+> runs only files you already have the right to use. foxhound is not affiliated with or endorsed by Microsoft/Xbox,
+> NVIDIA, AMD or any game's developer or publisher. Official downloads come only from this repository's
+> [Releases](https://github.com/readmet3xt-lab/foxhound/releases); bundles elsewhere that include game files are
+> not ours. See [What is and is not here](#what-is-and-is-not-here) and [docs/asset-policy.md](docs/asset-policy.md).
+
+## What you need
+
+| | |
+|---|---|
+| Windows | **Windows 11**, or **Windows 10** 22H2 with Microsoft's newer Direct3D 12 runtime (the launcher offers to fetch it: see *Troubleshooting*). Linux with Proton or Wine: see *Troubleshooting*; not tested by us |
+| Graphics card | Direct3D 12 with Shader Model 6.6 and mesh shaders. **NVIDIA GeForce RTX**: what it is developed and tested on (a 12 GB RTX card); DLSS needs an RTX card, DLSS frame generation RTX 40 or later. **AMD Radeon**: runs; the defaults are chosen for NVIDIA, so expect more faults; FSR takes DLSS's place. **Intel Arc**: not tested by us |
+| Driver | a current one. The layer asks for no particular version; for DLSS, Streamline checks the driver and the log says what it needs (with hardware-accelerated GPU scheduling on for frame generation) |
+| RAM | **32 GB recommended, 16 GB minimum** (the launcher then picks the lighter Series S profile). RAM and page file together at least **52 GB**, or a page file that Windows manages (the default): a run commits about 48 GB |
+| CPU | x64 with AVX2. Both the processor and the card set the frame rate: the layer prepares each frame's work on the processor, and the card has to draw it |
+| Disk | an SSD, and about **10 GB free** for the caches (translated shaders and compiled pipelines; the launcher's "Cache folder" row moves them) |
+
+## Quick start
+
+No tools and no build: about 10 minutes.
+
+1. **Download** `foxhound-windows-x64.zip` from the [latest release](https://github.com/readmet3xt-lab/foxhound/releases)
+   and unpack the **whole** zip into one folder. It holds `Foxhound.exe` (the launcher), `victory.exe` (the layer), a
+   README and the licence. No game files and nothing of NVIDIA's or AMD's are in it.
+2. **Start `Foxhound.exe`.** Windows may warn about an unknown publisher (the programs are not signed): "More info",
+   then "Run anyway". The release notes give each file's SHA-256 (see *Troubleshooting* for antivirus warnings).
+3. **Choose the program's folder.** The first start asks once for the folder that holds the program's `.exe` (a
+   folder above it is found too), puts a "Foxhound" shortcut on the desktop and offers **Recommended settings**: it
+   looks at your card, monitor, RAM and processor, shows what it would set, and sets it after a yes.
+4. **For DLSS (NVIDIA RTX):** NVIDIA's licence does not let us ship Streamline, so download
+   `streamline-sdk-v2.14.16.zip` from <https://github.com/NVIDIA-RTX/Streamline/releases>, unpack it anywhere, and in
+   the launcher press the button in the **Streamline folder** row and choose the unpacked folder (or its `bin\x64`).
+   A folder named `streamline` beside `Foxhound.exe` is found without asking. Until then DLSS is greyed out.
+5. **For FSR (any card):** download AMD's [FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/releases)
+   (2.x), unpack it anywhere, and in the launcher press the button in the **FidelityFX folder** row and choose the
+   unpacked SDK folder. A folder named `fidelityfx` beside `Foxhound.exe` is found without asking. The DLLs used are
+   AMD's signed `amd_fidelityfx_upscaler_dx12.dll` (FSR upscaling), `amd_fidelityfx_loader_dx12.dll` and
+   `amd_fidelityfx_framegeneration_dx12.dll` (FSR frame generation). Without the launcher, put them in a folder named
+   `fidelityfx` beside `victory.exe`, or name their folder in `VICTORY_FIDELITYFX_DIR`.
+6. **Load your title profile** (see *Title profiles*): press **Load title profile…** and choose its `profile.toml`.
+7. **Choose your settings** (see *Recommended settings* and *Upscaling and frame generation*) and press **Play**.
+   The **Ray tracing** row is Off by default; *Software* is experimental, costs frame rate, and re-prepares shaders
+   once when changed.
+8. **The "Getting ready" window** comes up before the first start and after updates: it translates the program's
+   shaders (a few minutes, once per version of foxhound and set of switches) and compiles the pipelines earlier runs
+   used (seconds; minutes after an update of foxhound or of the graphics driver). **Let it finish.** It has no close
+   box; "Cancel" asks first and keeps what is done. During pipeline compiling, **"Skip: compile while playing"**
+   starts at once, with a slow picture in new scenes at first.
+9. **While playing, F1** opens the settings. Each one says whether it takes effect "at once" or "after restart";
+   "Restart the game" and "Quit the game" are in the same menu. With "Statistics on screen" (off by default) the
+   upper left corner shows the frame rate; F3 hides and shows it.
+
+**The very first run is slow, once.** A scene shown for the first time on your PC compiles its pipelines while you
+play: for about a minute the picture runs at a few frames a second and objects are missing. Every pipeline is
+written down; from the next start on, the "Getting ready" window compiles them ahead.
+
+## Recommended settings
+
+What the launcher's **Recommended settings** button picks, by card memory and RAM (version 0.8.3). **Only one PC
+was measured: a 12 GB NVIDIA RTX card with 32 GB of RAM.** Every other row follows the button's rules and how much
+memory the program uses, not a test on that hardware; testers' reports are welcome (see *Reporting a problem*).
+
+| Card memory | RAM | Console profile and output | Upscaler: NVIDIA RTX / AMD | Card memory limit | Frame generation | Tested | What to expect |
+|---|---|---|---|---|---|---|---|
+| 6 GB | 16 GB | Series S (1080p class) | DLSS Performance / FSR Performance | Auto | Off | No | **Under 30 fps** at any upscaler mode (see *Small cards*); page file of at least 40 GB on an SSD |
+| 6 GB | 32 GB | Series S (1080p class) | DLSS Performance / FSR Performance | Auto | Off | No | **Under 30 fps** at any upscaler mode |
+| 8 GB | 16 GB | Series S (1080p class) | DLSS Performance / FSR Performance | Auto | Off | No | Laptop cards: **under 30 fps** at any mode. Desktop cards: borderline, the low to mid 20s in busy scenes. Page file of at least 40 GB on an SSD |
+| 8 GB | 32 GB | Series S (1080p class) | DLSS Performance / FSR Performance | Auto | Off | No | As above, without the page-file note |
+| 12 GB | 16 GB | Series S: under 20 GB of RAM the button picks Series S whatever the card | DLSS Balanced / FSR Balanced | Auto | Off | No | Paging and stutter likely: the program holds 22 to 25 GB even as Series S. Page file of at least 40 GB on an SSD |
+| 12 GB | 32 GB | **Series X, 2560x1440** | **DLSS Balanced** / FSR Balanced | Auto | Off unless 30 fps are rendered steadily without it | **Yes** | Short drives: about 25 fps median, the slowest tenth of seconds about 19; indoors about 31. A steady 30 is not reached in busy outdoor scenes |
+| 16 GB | 16 GB | Series S | DLSS Balanced / FSR Balanced | Auto | Off | No | As 12 GB with 16 GB of RAM |
+| 16 GB | 32 GB | Series X, 2560x1440; 4K output on a 4K monitor | DLSS Balanced (4K: Performance) / FSR the same | Auto | Off unless 30 fps are rendered steadily without it | No | At least the 12 GB figures; 4K is untested |
+| 20 GB and more | 32 GB | as 16 GB | DLSS Quality (4K: Balanced) / FSR the same | Auto | as 16 GB | No | As 16 GB |
+
+- **Frame rate:** 30 fps, the program's own, for everyone. The 40 fps, 60 fps and No limit settings are
+  experimental: they ask the program to run faster, which the layer reaches only in light scenes.
+- **Frame generation** is left off by the button. Turn it on only if the statistics panel ("Statistics on screen",
+  F3) shows a steady 30 *rendered* fps in busy scenes: generated frames over fewer than 30 feel worse than they look.
+  On the tested PC, 30 rendered frames show as 60.
+- **Card memory limit ("VRAM limit"):** Auto uses what Windows reports for your card (less a share kept for frame
+  generation when it is on). A lower limit leaves memory to other programs and keeps a small card from spilling
+  into the PC's memory; lower it if you see "out of memory" (see *Troubleshooting*).
+
+**Small cards (6 and 8 GB, laptop cards above all): no 30 fps at any upscaler mode.** At the Series S profile with
+DLSS Performance, the program's own card work alone is about 22 to 23 ms a frame on the 12 GB test card, which is
+roughly 45 to 70 ms on those cards. Ultra Performance renders far fewer pixels but saves under 1 ms of that work,
+which does not depend on the render size, and it makes thin detail flicker, so the button does not pick it. An
+optional memory saver for these cards, in the launcher's **Further switches**: `WINDOW_KB=1024`, `WINDOW_TAILS=1`,
+`STREAM_BOUND=1`, `LOOSE_READ=1` (about 280 MB less card memory on the tested PC, the same frame rate; off by
+default).
+
+**AMD cards:** no DLSS. Choose FSR upscaling (FSR 4 where the driver offers it, else FSR 3.1); FSR 3 frame
+generation follows the same rule as above and needs FSR upscaling on. Both need AMD's FidelityFX DLLs (see *Quick
+start*, step 5). The same profile and memory rules apply. No AMD card has been tested by us.
+
+**PCs with 16 GB of RAM:**
+
+- The button picks the Series S profile, and the launcher makes the layer's copies of the program's memory smaller
+  (`WINDOW_KB=1024`, `WINDOW_TAILS=1`).
+- The program uses about 48 GB of memory in all (RAM plus page file), so the page file has to cover what RAM does
+  not: **a page file of at least 40 GB on an SSD**, or one that Windows manages on a drive with that much room. A
+  16 GB player reported that this cured out-of-memory crashes.
+- Close other programs while playing.
+- A source build started with `scripts/play-foxhound.ps1` does not get these two settings: add them with `-More`.
+
+**New defaults in 0.8.3, and how to turn each back** (in **Further switches**, one per line):
+
+| Default | What it does
+
+--- [GITHUB #7] ---
+Source: github
+Title: Unlimited-SVG
+Full Name: baidu/Unlimited-SVG
+URL: https://github.com/baidu/Unlimited-SVG
+Stars: 1828
+Forks: 124
+Language: Python
+Topics: None
+Created At: 2026-11-25T03:33:15Z
+Updated At: 2026-12-02T13:49:07Z
+Description: Unlimited SVG Works: Trace On — Projection of Visual Worlds into SVG-Anything
+
+README:
+<div align="center">
+
+<img src="assets/logo.png" width="40%" alt="Baidu Inc." />
+
+</div>
+
+<hr>
+
+<h1 align="center">Unlimited SVG Works</h1>
+
+<div align="center">
+  <a href="https://github.com/baidu/Unlimited-SVG">
+    <img alt="GitHub" src="https://img.shields.io/badge/GitHub-Code-181717?logo=github&logoColor=white" />
+  </a>
+  <a href="https://huggingface.co/baidu/Unlimited-SVG">
+    <img alt="Hugging Face" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-ffc107?color=ffc107&logoColor=white" />
+  </a>
+  <a href="https://Unlimited-SVG.github.io" target="_blank">
+    <img alt="Blog" src="https://img.shields.io/badge/Blog-Unlimited--SVG-5B5BD6?logo=gitbook&logoColor=white" />
+  </a>
+  <a href="https://x.com/Baidu_Inc" target="_blank">
+    <img alt="Twitter Follow" src="https://img.shields.io/badge/Twitter-Baidu Inc.-white?logo=x&logoColor=white" />
+  </a>
+</div>
+
+<h3 align="center">Unlimited SVG Works: Trace On — Projection of Visual Worlds into SVG-Anything.</h3>
+
+<div align="center">
+
+
+<img src="assets/unlimited-svg-case-studies.gif" width="100%" alt="Unlimited-SVG case studies" />
+
+</div>
+
+
+## Release
+
+- [2026/12/01] 🤝 Thanks to [AK](https://x.com/_akhaliq) and [Hugging Face](https://huggingface.co/) for creating a demo for us. It is now available at [Hugging Face Spaces](https://huggingface.co/spaces/akhaliq/Unlimited-SVG-ZeroGPU).
+- [2026/12/01] 🤝 Thanks to the [ModelScope community](https://github.com/modelscope) for their support. Our model is now available at [ModelScope](https://modelscope.cn/models/baidu/Unlimited-SVG).
+- [2026/12/01] 🚀 We present [Unlimited-SVG](https://github.com/baidu/Unlimited-SVG/), a multimodal model that redraws any image as a structured, editable SVG using just 0.5B activated parameters.
+
+## Overview
+
+Generating a complete SVG for a complex image often exceeds 10,000 tokens—a long-context regime where large models quickly become slow and prohibitive. Built on DeepSeek-OCR, Unlimited SVG breaks this bottleneck from both ends.
+
+On the input side, DeepEncoder compresses an entire 2048 × 2048 image into just 1024 vision tokens while preserving fine details such as small text, thin strokes, and exact spatial coordinates—dramatically shrinking the visual prefix before decoding even begins.
+
+On the decoding side, its mixture-of-experts (MoE) architecture activates only ~0.5B parameters per token. Minimal visual prefix meets sparse active compute: Unlimited SVG sustains real-time generation well past 10,000 tokens—making long-horizon, complex SVG conversion practical on a compact, locally deployable model rather than relying on heavy frontier APIs like GPT-6.2 Astra, Claude Fable 5.2 and Gemini 4 Argon.
+
+## Inference
+
+Run from the repository root on x86-64 Linux with `uv`, a compatible NVIDIA
+driver, and a free BF16-capable GPU. Use the Hugging Face model `baidu/Unlimited-SVG`, which supports
+2048 × 2048 global inference. Both examples use `ImageOps.pad` to resize
+the long edge to 2048 pixels while preserving the aspect ratio, then center
+the image on a gray **2048 × 2048** canvas without tiling. Transparent pixels
+are composited onto white first, so images with alpha do not turn black.
+
+### Temperature
+
+Both examples run greedily by default (`do_sample=False` in Transformers,
+`temperature=0` in vLLM) for deterministic output. Tune the sampling
+temperature to the image type:
+
+- **CAD, diagrams, charts, and other images that need exact detail
+  consistency**: keep the temperature low (e.g., `0–0.3`) to preserve
+  precise geometry and text.
+- **Natural scenes and photos**: raise the temperature (e.g., `0.5–0.8`) to
+  avoid repetitive loops and encourage more varied strokes.
+
+To sample with Transformers, pass `do_sample=True` and a `temperature`
+instead of the greedy override above; with vLLM, set `temperature` in the
+request.
+
+### Transformers
+
+Install dependencies.
+
+```bash
+uv venv .venv-svg-hf --python 3.12
+uv pip install --python .venv-svg-hf/bin/python \
+  torch==2.6.0 torchvision==0.21.0 transformers==4.46.3 tokenizers==0.20.3 \
+  safetensors==0.8.0 pillow==13.0.0 einops==0.8.2 addict==2.4.0 \
+  easydict==1.14 accelerate==1.16.0 requests==2.34.2 \
+  huggingface_hub==0.36.0
+```
+
+Save the following code as `infer_hf.py`.
+
+```python
+import re
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+
+import torch
+from PIL import Image, ImageOps
+from huggingface_hub import snapshot_download
+from safetensors import safe_open
+from safetensors.torch import load_file
+from transformers import AutoModel, AutoTokenizer
+
+model_name = "baidu/Unlimited-SVG"
+image_path = sys.argv[1]
+
+
+def flatten_alpha(image):
+    """Composite transparent pixels onto white so they do not turn black."""
+    if image.mode not in ("RGBA", "LA", "PA") and "transparency" not in image.info:
+        return image.convert("RGB")
+    rgba = image.convert("RGBA")
+    white = Image.new("RGB", rgba.size, (255, 255, 255))
+    white.paste(rgba, mask=rgba.getchannel("A"))
+    return white
+
+
+model_path = snapshot_download(model_name)
+tokenizer = AutoTokenizer.from_pretrained(model_path, trust_remote_code=True)
+options = {"low_cpu_mem_usage": True}
+weights = list(Path(model_path).glob("model*.safetensors"))
+if len(weights) == 1:
+    with safe_open(weights[0], framework="pt", device="cpu") as shard:
+        metadata = shard.metadata()
+    if metadata is None:
+        options = {"low_cpu_mem_usage": False, "state_dict": load_file(weights[0])}
+
+model = AutoModel.from_pretrained(
+    model_path, trust_remote_code=True, use_safetensors=True,
+    torch_dtype=torch.bfloat16, attn_implementation="eager", **options,
+).eval().cuda()
+original_generate = model.generate
+
+def generate(*args, **kwargs):
+    kwargs.pop("temperature", None)
+    kwargs.update(max_new_tokens=30000, no_repeat_ngram_size=0,
+                  do_sample=False, repetition_penalty=1)
+    return original_generate(*args, **kwargs)
+
+model.generate = generate
+with TemporaryDirectory() as directory:
+    prepared = Path(directory) / "input.png"
+    with Image.open(image_path) as image:
+        ImageOps.pad(
+            flatten_alpha(ImageOps.exif_transpose(image)), (2048, 2048),
+            method=Image.Resampling.BICUBIC, color=(127, 127, 127),
+        ).save(prepared)
+    with torch.inference_mode():
+        raw = model.infer(
+            tokenizer, prompt="<image> SVG:", image_file=str(prepared),
+            output_path=directory, base_size=2048, image_size=2048,
+            crop_mode=False, eval_mode=True,
+        )
+
+Path("output.txt").write_text(raw, encoding="utf-8")
+match = re.search(r"<svg\b.*?</svg>", raw, re.DOTALL)
+if match is None:
+    raise RuntimeError("Incomplete SVG. See output.txt.")
+svg = match.group()
+ElementTree.fromstring(svg)
+Path("output.svg").write_text(svg, encoding="utf-8")
+```
+
+```bash
+CUDA_VISIBLE_DEVICES=0 .venv-svg-hf/bin/python infer_hf.py /path/to/image.png
+```
+
+The first run downloads the model weights from Hugging Face and stores them in
+the local Hugging Face cache. Subsequent runs reuse the cached files.
+
+### vLLM
+
+Install dependencies.
+
+```bash
+uv venv .venv-svg-vllm --python 3.12
+uv pip install --python .venv-svg-vllm/bin/python \
+  vllm==0.33.0 torch==2.14.0 nvidia-cudnn-cu13==9.24.0.43 \
+  openai==3.60.0 pillow==13.0.0
+```
+
+Set the server image processor to 2048 × 2048 without tiling.
+
+```bash
+.venv-svg-vllm/bin/python - <<'PY'
+import re
+import sysconfig
+from pathlib import Path
+
+path = Path(sysconfig.get_path("purelib")) / "vllm/transformers_utils/processors/deepseek_ocr.py"
+source = path.read_text()
+for name, value in {"BASE_SIZE": 2048, "IMAGE_SIZE": 2048, "CROP_MODE": False}.items():
+    source, count = re.subn(rf"^{name} = .+$", f"{name} = {value}", source, flags=re.M)
+    if count != 1:
+        raise RuntimeError(f"Cannot configure {name}")
+temporary = path.with_suffix(".py.tmp")
+temporary.write_text(source)
+temporary.replace(path)
+PY
+```
+
+Start the server in a terminal.
+
+```bash
+VLLM_CUDNN_LIB="$PWD/.venv-svg-vllm/lib/python3.12/site-packages/nvidia/cudnn/lib"
+LD_LIBRARY_PATH="$VLLM_CUDNN_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  CUDA_VISIBLE_DEVICES=0 VLLM_USE_V2_MODEL_RUNNER=0 TRITON_ALLOW_NON_CONSTEXPR_GLOBALS=1 \
+  .venv-svg-vllm/bin/vllm serve baidu/Unlimited-SVG \
+  --served-model-name Unlimited-SVG --trust-remote-code \
+  --no-enable-prefix-caching --mm-processor-cache-gb 0 \
+  --limit-mm-per-prompt '{"image":1}' --max-model-len 32768 --max-num-seqs 1 \
+  --gpu-memory-utilization 0.8 \
+  --compilation-config '{"cudagraph_mode":"FULL_DECODE_ONLY","cudagraph_capture_sizes":[1,2,4,8]}' \
+  --host 127.0.0.1 --port 10000
+```
+
+Save the following code as `infer_vllm.py`.
+
+```python
+import base64
+import io
+import re
+import sys
+from pathlib import Path
+from xml.etree import ElementTree
+
+from openai import OpenAI
+from PIL import Image, ImageOps
+
+
+def flatten_alpha(image):
+    """Composite transparent pixels onto white so they do not turn black."""
+    if image.mode not in ("RGBA", "LA", "PA") and "transparency" not in image.info:
+        return image.convert("RGB")
+    rgba = image.convert("RGBA")
+    white = Image.new("RGB", rgba.size, (255, 255, 255))
+    white.paste(rgba, mask=rgba.getchannel("A"))
+    return white
+
+
+buffer = io.BytesIO()
+with Image.open(sys.argv[1]) as image:
+    ImageOps.pad(
+        flatten_alpha(ImageOps.exif_transpose(image)), (2048, 2048),
+        method=Image.Resampling.BICUBIC, color=(127, 127, 127),
+    ).save(buffer, format="PNG")
+url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+client = OpenAI(base_url="http://127.0.0.1:10000/v1", api_key="EMPTY", timeout=6000)
+raw_path = Path("output-vllm.txt")
+with client.chat.completions.create(
+    model="Unlimited-SVG",
+    messages=[{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": url}},
+        {"type": "text", "text": "<image> SVG:"},
+    ]}],
+    temperature=0, top_p=1, max_tokens=30000, stream=True,
+    extra_body={"top_k": 0, "repetition_penalty": 1},
+) as stream, raw_path.open("w", encoding="utf-8") as output:
+    for chunk in stream:
+        if chunk.choices:
+            output.write(chunk.choices[0].delta.content or "")
+
+match = re.search(r"<svg\b.*?</svg>", raw_path.read_text(encoding="utf-8"), re.DOTALL)
+if match is None:
+    raise RuntimeError("Incomplete SVG. See output-vllm.txt.")
+svg = match.group()
+ElementTree.fromstring(svg)
+Path("output-vllm.svg").write_text(svg, encoding="utf-8")
+```
+
+Run inference in a second terminal once the server is ready.
+
+```bash
+.venv-svg-vllm/bin/python infer_vllm.py /path/to/image.png
+```
+
+## Citation
+
+```bibtex
+@misc{unlimitedsvg2026,
+  title  = {Unlimited SVG Works: Trace On -- Projection of Visual Worlds into SVG-Anything},
+  author = {Baidu ERNIE, Multimodal Team},
+  year   = {2026},
+  url    = {https://unlimited-svg.github.io/}
+}
+```
+
+--- [GITHUB #8] ---
+Source: github
+Title: Captae
+Full Name: sol1560/Captae
+URL: https://github.com/sol1560/Captae
+Stars: 1745
+Forks: 221
+Language: Rust
+Topics: browser-extension, downloader, mcp, media-library, rust, tauri, video-downloader, yt-dlp
+Created At: 2026-11-26T17:28:47Z
+Updated At: 2026-12-02T13:36:28Z
+Description: Local media downloader and library for macOS, Windows and Linux, with a browser extension and an MCP server for AI assistants
+
+README:
+# Captae
+
+简体中文 |Read english version here: [English](README.en.md)
+
+<a href="https://trendshift.io/repositories/382919?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-382919" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/382919/daily" alt="sol1560%2FCaptae | Trendshift" width="250" height="55"/></a>
+<a href="https://trendshift.io/repositories/382919?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-382919" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/382919/daily?language=Rust" alt="sol1560%2FCaptae | Trendshift" width="250" height="55"/></a>
+
+A local media downloader and manager for macOS, Windows, and Linux. Paste a link, or click "Download" next to a video in your browser, and Captae picks the quality, downloads it, saves it as a file that's easy to work with, and adds it to a media library you can search by subtitles.
+
+AI assistants like Claude and Cursor can also use it through MCP to download videos, find footage, and transcribe it. All your files, media, and login sessions stay on your own computer. Open source, licensed under AGPL-3.0.
+
+macOS、Windows、Linux 上的本地媒体下载和管理工具。粘贴一个链接，或者在浏览器里点视频旁边的「下载」，Captae 挑好清晰度、下载、存成好用的文件，放进能搜字幕的素材库；
+Claude、Cursor 这些 AI 助手也能通过 MCP 让它下载、找素材、转文字。所有文件、素材和登录状态都只在你自己的电脑上。开源，AGPL-3.0 许可。
+
+![下载页](screenshots/downloads.png)
+
+## 能做什么
+
+- **下载**：YouTube、B 站、X、抖音 / TikTok、Instagram 等网站的视频和音频（网页交给 yt-dlp），M3U8（HLS）流和媒体直链。
+  下载前能看每一档清晰度多大；播放列表、多视频帖子、B 站分 P 可以挑着下；可以只下视频里的一段（输入框的「+」›「只下一段…」）；正在直播的可以「从现在开始录」，录够了「停止并保存」。
+- **要登录的也能下**：在 Captae 自带的登录窗口里登录一次，或者用浏览器插件带上浏览器里的登录状态（见下面「登录」）。
+- **说清楚为什么下不了**：要登录、要验证、地区限制、被网络拦截、视频已删除、受 DRM 保护……每种都有对应的说法和下一步按钮，不是一句笼统的「失败」。
+- **素材库**：下好的文件自动入库，按标题、标签和字幕里的话搜；转换格式（MP4、WebM、MOV、ProRes、MP3、FLAC……）、精确剪辑、拼接、换音轨、生成和烧录字幕、在访达中显示。
+  可以用你自己的 AI 模型（DeepSeek、OpenAI、本地的 Ollama……，自己填密钥）按内容分好类、加标签，分好的类能改名、合并，新下载的自动放进去；发过去的只有标题、简介和来源，看不出内容时附上封面和字幕的开头一段（最多 300 字）。
+- **语音转文字**：没有字幕的视频在本机识别成字幕和文字稿（faster-whisper，声音不上传）。
+- **发给 AI**：把一个视频整理成文字稿 + 关键画面，放进剪贴板，贴进 AI 对话就能让它理解视频内容。
+- **复制了链接也能下**：复制了视频链接、1 分钟内打开 Captae，它在下载页问一句要不要下（复制的那一刻什么都不弹）；Captae 里也能直接粘贴。
+- **浏览器插件**：网页里的视频旁边出现下载按钮和清晰度菜单，右下角显示进度；工具栏面板列出这一页能下的视频、声音和图片，最近找到的也会出现在 Captae 的侧栏里。
+  YouTube、X、小红书、B 站、TikTok、抖音、Instagram、Facebook 上，「下载」按钮直接放进网站自己的那一排按钮里（点赞、分享旁边），信息流里每条帖子下的就是这条帖子的视频；
+  小红书图文和 X 的图片帖能直接下原图；有字幕的视频，菜单里能单独下字幕（SRT）。
+- **存网页**：在网页上点右键「把这个网页存下来」，或者插件面板里「存下 › 存成网页」，整个网页存成一个 .html，图片、字体、样式和视频当时的画面都在文件里，断网也能打开；Captae 开着就放进素材库。
+- **复刻整站**：右键「复刻整站…」，把网页（可以连同链接到的同站网页，最多 30 页）打开时的每个请求原样录下来放进素材库；以后打开时 Captae 在你的电脑上回放，原网站的脚本照样运行，能点能翻页，断网也行。
+- **用 AI 复刻成可改的工程**：电脑上装着 [magpie](https://github.com/yetone/magpie) 时，可以让 magpie 里的模型照复刻下来的网页写一份干净的 HTML / CSS 工程，写好以后和原网页截图对照、差得多就再改（最多 3 轮）。用的是 magpie 里的模型额度。
+- **AI 助手**：MCP 服务器提供下载、转换、字幕、剪辑、拼接、查素材库、给素材分类、预设、发给 AI 等工具；你可以整个关掉，或者只开放一部分，每次调用都有记录。
+- **多种语言**：界面、提示和命令行支持简体中文、English、繁體中文、日本語、한국어、Deutsch、Español、Français，默认跟随系统，设置里可以换。
+
+| | |
+|---|---|
+| ![素材库](screenshots/library.jpg) | ![上手引导](screenshots/onboarding.jpg) |
+| ![设置：已登录的网站](screenshots/settings.png) | ![AI 助手](screenshots/agent.png) |
+
+## 只下一段
+
+- 下载页输入框左下角的「+」›「只下一段…」，填开始和结束时间（写 `1:23` 或秒数，结束不填就下到最后）。默认按关键帧快速截，开头可能早一点；打开「精确剪切」精确到帧，要重新编码，慢一些。
+- 网页视频（YouTube、B 站等）只下这一段，不用整个下完；直链和 M3U8 没法只下一段，先整个下完再截出这一段，只留片段。文件名和素材库里的标题后面带着时间段。
+- 只下了一段的不算这个视频「下载过了」：插件上的下载按钮照旧，「发给 AI」也不会拿这一段当整个视频。
+- AI 助手：`download` 的 `start`、`end`、`precise`。命令行：`captae download <链接> --section 1:23-4:56 [--precise]`。
+- 已经下好的视频，用素材库的「剪辑」截一段。
+
+## 录直播
+
+- 读到正在直播的链接（含电台流）时，Captae 会说「这是正在进行的直播」，点「从现在开始录」才开始录。录制中在下载页、浏览器插件网页上的卡片、插件工具栏面板里都能点「停止并保存」，
+  录到的部分整理成能播放的文件放进素材库；「取消录制」会删掉录到的，要先确认一次。直播自己结束了也会自动保存。
+- 录过的直播链接不算「下载过了」：直播频道的链接每次录到的是不同的内容，插件按钮、清晰度菜单、工具栏面板都不会说「下载过了」。
+- AI 助手让 Captae 录直播时，默认最多录 10 分钟（它可以说要录多久，最多 180 分钟），录满自动停止并保存；你也可以随时在 Captae 里提前「停止并保存」。
+- 命令行：`captae download <链接> --record-live [--max-minutes N]`。不写 `--max-minutes` 就一直录；录制中按一次 Ctrl-C 停止并保存，再按一次直接退出——
+  没来得及整理的原始数据会留着，命令行会告诉你在哪，7 天后自动删掉。
+- Captae 在录制中途退出了，下次打开时会把录到的部分整理好放进素材库，并提示一次放在哪。
+
+## 连接 AI 助手
+
+在 Captae 的「AI 助手」页：
+
+- **Claude Desktop、Cursor**：点「一键写入」，先给你看会改哪个配置文件、加什么，确认了才写；写好以后重启 AI 助手。
+- **Claude Code**：在终端里运行页面上那一行，形如 `claude mcp add captae -- /Applications/Captae.app/Contents/MacOS/captae mcp --stdio`。
+- **其他支持 MCP 的 AI 助手**：MCP 命令是 `<Captae 的位置>/Contents/MacOS/captae mcp --stdio`（Windows 是安装目录里的 `captae.exe`，Linux 是 `/usr/lib/Captae/captae`；stdio 方式）。支持 Skill 的，点「导出 Skill 文件」，放进它的 skills 文件夹（内容同 `skills/captae/SKILL.md`）。
+
+页面上可以整个关掉 AI 访问，或者单独关掉某个工具；高级模式打开后 AI 才能自己传 yt-dlp、aria2、ffmpeg 的参数。AI 助手看不到你的登录状态（cookie）；它让 Captae 下载时，和你自己下载一样会带上你在 Captae 里登录过的网站。它做过的每件事都记在「AI 最近做了什么」里。
+
+## 支持范围
+
+- 网页视频靠附带的 [yt-dlp](https://github.com/yt-dlp/yt-dlp)（安装包里自带，每天自动检查更新），覆盖上千个网站。网站改版以后 yt-dlp 可能暂时读不了，
+  Captae 会说「下载引擎暂时读不了这个网站」，引导你用浏览器插件在网页里下（插件直接拿网页里正在播放的媒体地址）。
+- yt-dlp 本来就不支持的网站、图片帖（小红书图文、抖音图集、Flickr……）同样引导用插件。微信视频号暂不支持。
+- **不做 DRM**：Netflix、Disney+、Spotify、Apple Music、各家视频网站的 VIP 内容这类受数字版权保护的，Captae 认出来就直接说不能下载，不会尝试绕过。会员内容没登录只能拿到试看片段时，也算失败、不入库。
+- 不自动识别或代填验证码：遇到人机验证，Captae 打开网页让你自己点。
+
+**请只下载你有权下载的内容，遵守网站的服务条款和你所在地的法律。** Captae 是一个工具，怎么用由你负责。
+
+## 下载
+
+到 [Releases](https://github.com/sol1560/Captae/releases/latest) 下载最新版：macOS 12 及以上（Apple Silicon）的 `.dmg`、Windows 10 / 11（x64）的 `-setup.exe`、Linux（x86_64）的 `.deb` 和 `.AppImage`。
+同一个页面上有每个文件的 SHA256，以及附带的 GPL 程序（FFmpeg、aria2、yt-dlp）的源码包。
+
+界面有 8 种语言（简体中文、English、繁體中文、日本語、한국어、Deutsch、Español、Français）。简体中文以外的都是 AI 翻译的，还没请母语的人看过，
+哪里读着别扭欢迎提 Issue 或 PR（写法见 `docs/I18N.md`）。
+
+## 安装（macOS，Apple Silicon）
+
+1. 打开 `Captae_<版本>_aarch64.dmg`，把 Captae 拖进 Applications（「应用程序」文件夹）。
+2. 安装包用 Apple 的开发者证书签了名，经过 Apple 公证。第一次打开时系统会问一句「是从互联网下载的，确定要打开吗？」，点「打开」就行。
+   自己从源码打的包没有公证（见下面「开发」），第一次打开会被系统拦：到「系统设置 › 隐私与安全性」底部点「仍要打开」。
+3. 下载、转换、加速要用的 yt-dlp、deno、ffmpeg、aria2 都在安装包里，不用另外装。
+4. 语音转文字第一次用时在上手引导或设置里点「下载」（会装约 60 MB 的组件和约 480 MB 的识别模型，放在 Captae 的数据目录里）。
+5. 从旧版升级：直接替换「应用程序」里的 Captae。素材库、标签、设置、没下完的任务都会保留。之后要退回旧版的话，素材库照常能用，
+   但在旧版里改过设置后，新版才有的几项（自动更新下载引擎、代理、也读取浏览器里的登录状态）会回到默认；
+   旧版的命令行或 AI 助手下载时，下载页里没下完的任务可能从列表里消失（下到一半的文件还在）。
+
+## 安装（Windows 10 / 11，x64）
+
+1. 运行 `Captae_<版本>_x64-setup.exe`。装给当前用户（默认 `%LOCALAPPDATA%\Captae`），不要管理员权限；电脑上没有 WebView2 时安装程序会自动下载。
+2. 这一版安装程序没有代码签名，Windows 会弹「Windows 已保护你的电脑」：点「更多信息」再点「仍要运行」。
+3. yt-dlp、deno、ffmpeg、aria2 都在安装包里。数据在 `%LOCALAPPDATA%\Captae\data`，下载默认存到「视频 › Captae」。
+4. 卸载：「设置 › 应用」里卸载 Captae。默认留下数据（素材库、设置、登录状态），勾「删除应用程序数据」才一起删；下载的视频永远不删。
+5. 「也读取浏览器里的登录状态」在 Windows 上只能读 Firefox：Chrome、Edge 等给登录信息加了只有它们自己能解开的加密。要登录的网站请在 Captae 里登录，或用浏览器插件带上登录状态。
+
+## 安装（Linux，x86_64）
+
+- **deb**（Ubuntu 22.04 及以上、Debian 12）：`sudo apt install ./Captae_<版本>_amd64.deb`（会一起装上播放视频要的 GStreamer 组件）。程序在 `/usr/lib/Captae/`，应用菜单里有 Captae。
+- **AppImage**（其他发行版，glibc 2.35 及以上）：`chmod +x Captae_<版本>_amd64.AppImage` 后直接运行。
+- 数据在 `~/.local/share/captae`，下载默认存到「视频 › Captae」（XDG 的视频目录）。
+- 读浏览器里的登录状态时，Chrome 系浏览器要系统的密钥环（GNOME Keyring / KWallet）解锁；Flatpak、Snap 版浏览器读不到。
+
+## 更新
+
+- 0.3.0 起 Captae 能在应用里更新自己：每天向 GitHub 查一次有没有新版本（只查版本号，不发送任何个人信息）。有新版本时在后台下载、核对签名，
+  侧栏会出现「更新到 x.y.z」，点「重新打开」就是新版；不点的话，下次退出 Captae 时装上。「设置 › 关于 Captae」里能手动检查更新，也能关掉「自动更新 Captae」（关掉以后照样每天查，只是要你自己点「下载并更新」）。
+- **0.2.0 不会自己更新**：从 [Releases](https://github.com/sol1560/Captae/releases/latest) 手动下载、装一次 0.3.0 或更新的版本，之后就能在应用里更新了。
+- macOS：要把 Captae 拖进「应用程序」文件夹再打开（在磁盘映像里直接打开的不能自动更新）。不是管理员的账号更新时系统会要管理员密码。
+- Windows：更新时会运行新版的安装程序，只显示一个进度条，装完自动打开。
+- Linux：deb 版点「重新打开」时系统会要密码（`pkexec`），所以退出时不自动装；AppImage 版直接换掉那个 `.AppImage` 文件（它所在的文件夹要能写）。
+- 浏览器插件跟着更新：Captae 更新以后，插件会自己从插件文件夹重新加载一次。插件是从别的文件夹装的话，工具栏面板会提示，到扩展程序页面点「重新加载」就行。
+
+## 装浏览器插件
+
+macOS 上支持 Chrome（含 Beta、Dev、Canary、Chrome for Testing）、Chromium、Edge（含 Beta、Dev、Canary）、Brave、Vivaldi、Opera、Opera GX、Arc、Aside，共 16 家；
+Windows 上支持 Chrome、Chromium、Edge 各渠道、Brave、Vivaldi、Opera、Opera GX、Arc；Linux 上支持 Chrome、Chromium、Edge、Brave、Vivaldi、Opera（Flatpak 版要按「浏览器插件」页的提示放宽一次沙盒，Snap 版 Chromium 多半连不上）。不支持 Firefox、Safari。
+插件还没上架商店，要用开发者模式加载：
+
+1. 打开 Captae，到侧栏的「浏览器插件」页（或者上手引导第 2 页），选你用的浏览器，点「安装插件」：它会打开这个浏览器的扩展程序页，并在访达（Windows 是文件资源管理器，Linux 是文件管理器）里显示插件文件夹。
+2. 在扩展程序页右上角打开「开发者模式」。
+3. 点「加载已解压的扩展程序」，选中插件文件夹（macOS 是 `Captae.app/Contents/Resources/extension`，Windows 是安装目录里的 `extension`，Linux 的 deb 是 `/usr/lib/Captae/extension`、AppImage 是 `~/.local/share/captae/extension`；「浏览器插件」页上能复制位置）。
+4. 回到 Captae，看到「已连上」就好了。Captae 每次启动会给装了的浏览器登记插件要用的连接程序，不用手动设置。
+
+## 登录要登录的网站
+
+- **在 Captae 里登录**：任务显示「要登录」时点「登录 X」，会打开一个单独的登录窗口（网页是网站自己的登录页，上面的工具条显示你正在哪个网站输密码）。
+  登录好窗口自动关上，等着的任务接着下。也可以在「设置 › 已登录的网站」里主动登录、退出。人机验证同理：在窗口里点完验证，再点「完成」。
+- **在浏览器里登录**：登录窗口里用不了通行密钥，点密码框也不会弹出存好的密码（macOS 只给浏览器开放这些）。要用它们，点工具条上的「在浏览器里登录」：
+  Captae 在装了插件的浏览器里打开这个网站的登录页，在那里登录好，插件把登录状态交回 Captae，窗口自动关上、任务接着下（要先装好浏览器插件）。
+- **用浏览器插件带上浏览器里的登录状态**：插件面板里「带上这个网站的登录状态」默认开着（按网站分别记），在浏览器里登录过的网站，用插件下载时直接能下。
+- **读取浏览器里的登录状态**：设置里「也读取浏览器里的登录状态」默认关。打开后粘贴链接下载也会用浏览器的登录状态（读 Chrome 会弹钥匙串授权，读 Safari 要给 Captae「完全磁盘访问权限」）。
+- YouTube 例外：默认不带登录状态，只在年龄限制、会员视频、要确认不是机器人时才带（用账号大量下载，账号可能被 YouTube 限制），第一次带时会提示一句。
+- 登录状态只留在这台电脑上：Captae 里的登录存在登录窗口自己的存储里，下载时临时写给下载引擎、用完就删；插件带来的只用这一次。
+
+## 开发
+
+需要 Rust、Node；跑端到端测试还要本机有 ffmpeg、aria2c、yt-dlp（`brew install ffmpeg aria2 yt-dlp`）。
+
+```
+cd apps/desktop && npm ci                         # 界面的依赖（第一次）
+cargo test -p captae-core                         # 核心库单元测试 + 端到端
+cargo test -p captae-desktop                      # 桌面端的命令白名单、登录窗口规则、路由
+cd apps/desktop && npx tsc --noEmit -p .          # 界面类型检查
+cd apps/desktop && npm run build:mock             # 演示版：用浏览器打开 dist-mock/index.html?mock，不用后端就能看全部界面
+cd apps/desktop && npm run build:popup            # 构建插件的工具栏面板到 extension/popup/
+cargo run -p captae-cli -- mcp --stdio            # MCP 服务器
+```
+
+开发版桌面端要换一个标识编译、设测试数据目录再运行，不然会被交给正在用的 Captae、读写正式的数据：
+
+```
+TAURI_CONFIG='{"identifier":"app.captae.dev"}' cargo build -p captae-desktop
+CAPTAE_HOME=<测试目录> target/debug/captae-desktop
+```
+
+在别人正用着的电脑上实测时，测试版要藏着窗口跑、用完正常退出（不要 `kill -9`），做法和调试开关见 `docs/DESIGN.md` 第 11 节。
+
+开发时加载插件：`chrome://extensions` 打开开发者模式，加载仓库里的 `extension/`。
+
+打包：
+
+```
+cargo install tauri-cli --version "^2" --locked   # 只需一次
+scripts/build-release.sh                          # 准备附带程序、打 dmg、检查；编译时去掉本机路径（程序里不带打包人的用户名）；做 dmg 要 Python 3.11 以上，从源码编附带的 aria2 要 pkg-config
+                                                  # 钥匙串里有 Developer ID 证书、配了公证凭据时自动签名、交给 Apple 公证（见 docs/DESIGN.md 第 12 节）
+```
+
+更多：交接文档 `HANDOFF.md`（现状、测试情况、还没做的）、设计和架构 `docs/DESIGN.md`、界面规范 `docs/design/README.md`、动效规范 `docs/MOTION.md`、多语言 `docs/I18N.md`、
+许可证和商业模式 `docs/LICENSING.md`、给 AI 助手的说明 `skills/captae/SKILL.md`。
+
+## 路线图
+
+许可证会随着项目长大一步步放宽：
+
+| 什么时候 | Captae 自己的代码用什么许可证 |
+|---|---|
+| 现在 | AGPL-3.0-or-later |
+| GitHub 上达到 5000 个 star | 开始逐步切换到 MIT |
+| GitHub 上达到 1 万个 star | 开始切换到 Unlicense（放进公有领域） |
+
+这是一个长期投入，意味着我们会重写很多底层的东西：每一块都要确认里面所有的代码都能换成新许可证，换不了的就重写。
+只涉及 Captae 自己的代码；安装包附带的 yt-dlp、FFmpeg、aria2 这些独立程序一直保留它们自己的许可证。做法见 `docs/LICENSING.md`。
+为了到时候能换，提 PR 前要先同意贡献者协议（CLA），见 `CONTRIBUTING.md`。
+
+## 许可证
+
+Captae 自己的代码是 AGPL-3.0-or-later 许可（`LICENSE`），以后的切换计划见上面「路线图」。安装包附带的 yt-dlp、FFmpeg、aria2 是独立程序，各自保留自己的许可证（含 GPL），
+界面用到的开源组件、字体和图片见 `THIRD_PARTY_NOTICES.md` 和 `licenses/`。
+
+## 赞助
+
+<a href="https://volae.net"><img src="docs/sponsors/volae.png" alt="Volae" height="64"></a>
+
+感谢 **[Volae](https://volae.net)** 赞助 Captae。
+
+Volae 是客户关系和增长系统，卖给公司或个人的生意都能用。客户散在邮件、聊天、社媒和外联里，Volae 把每个人合成一份档案
+（从哪来、问过什么、买过什么，卖给公司的按公司归在一起），再交给一个一直在线的「同事」，按你开的 mission 去拉新和管老客户，只有要你判断的才放进「等你」。
+
+- **SEO 和 GEO**：拿买家真会问的问题去问 ChatGPT、Perplexity、Gemini 等 AI，看它们提不提你、怎么说你、引用了谁；说错了就写好官网的改动等你批，上线后再问一遍看改过来没有。
+- **社媒运营**：在 14 个平台上找和你有关的讨论，写好回复、先预演一遍，你点头再发。
+- **B2B 获客**：找对口的公司和本地商家，先写几封样信给你看，按你认可的写法发第一封和后面的跟进。
+- **老客户**：回收件箱里的来信、看客户健康度、写回访信；来信里反复出现的问题会变成内容和外联的选题。
+- **上手**：贴一个网址就行。同事读完你的网站，最多问 4 个问题，说出它对你的产品、买家和竞品的判断，给出第一份计划，不用先填表、连账号。
+- 网页里能用，也能在自己的 Claude Code / Codex 里用。各档功能一样、只差额度；免费开始，绑卡送 200 额度（绑卡不扣钱）。
+
+## 友情链接
+
+- [LINUX DO](https://linux.do)：中文技术社区，聊开发、AI、开源软件和各种好用的工具。
+
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=sol1560/Captae&type=Date&theme=dark" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-hi
+
+--- [GITHUB #9] ---
+Source: github
+Title: Reims-Go
+Full Name: Nwflower/Reims-Go
+URL: https://github.com/Nwflower/Reims-Go
+Stars: 1696
+Forks: 155
+Language: Go
+Topics: golang, gpu-acceleration, macos, qemu, reims-vgpu, virtual-machine, vulkan, wails, whpx, windows
+Created At: 2026-11-28T10:38:22Z
+Updated At: 2026-12-02T13:48:43Z
+Description: Portable GPU-accelerated macOS VM launcher for Windows. 在X86 Windows 平台上运行带图形加速的 macOS 虚拟机
+
+README:
+<p align="center">
+  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Nwflower/Reims-Go">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./.github/readme/banner-dark.svg" />
+      <img src="./.github/readme/banner-light.svg" width="440" alt="Reims-Go" />
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <strong>A macOS virtual machine for Windows. GPU-accelerated, ready out of the box.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-Tahoe%2026-3b8cff?style=flat-square&logo=apple&logoColor=white&labelColor=1f2433" alt="macOS Tahoe 26" />
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-3b8cff?style=flat-square&labelColor=1f2433" alt="Windows 10 | 11 x64" />
+  <a href="https://github.com/Nwflower/Reims-Go/releases/latest"><img src="https://img.shields.io/github/v/release/Nwflower/Reims-Go?style=flat-square&label=release&color=3b8cff&labelColor=1f2433" alt="Latest release" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-3b8cff?style=flat-square&labelColor=1f2433" alt="License Apache-2.0" /></a>
+  <a href="https://discord.gg/Tj682rW5rS"><img src="https://img.shields.io/badge/Discord-Join-3b8cff?style=flat-square&logo=discord&logoColor=white&labelColor=1f2433" alt="Discord" /></a>
+  <a href="https://qm.qq.com/q/TBmRJlVbSo"><img src="https://img.shields.io/badge/QQ%20Group-1136042744-3b8cff?style=flat-square&logo=qq&logoColor=white&labelColor=1f2433" alt="QQ Group 1136042744" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Nwflower/Reims-Go/releases/latest"><strong>Download</strong></a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="./CHANGELOG.md">Changelog</a> ·
+  <a href="#community">Community</a>
+</p>
+
+<br />
+
+<p align="center">
+  <img src="./.github/readme/hero.webp" width="100%" alt="Reims-Go main window showing the VM page in light mode and the Engine page in dark mode" />
+</p>
+
+<br />
+
+Reims-Go is a community-built Windows desktop app for [reims-vgpu](https://github.com/steelbrain/reims-vgpu). Installing the runtime, downloading macOS, creating VMs and using them day to day all happen in one window.
+
+> [!NOTE]
+> Early development. Testing so far has focused on NVIDIA RTX GPUs and macOS Tahoe 26; please report other setups to the [community](#community).
+
+<p align="center">
+  <a href="https://github.com/Nwflower/Reims-Go/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20x64-3b8cff?style=for-the-badge&logo=github&logoColor=white&labelColor=1f2433" alt="Download from GitHub Releases" /></a>
+</p>
+
+## Features
+
+### GPU acceleration
+
+macOS Metal graphics run on your Windows discrete GPU through Vulkan.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/readme/feature-gpu-en-dark.svg" />
+    <img src="./.github/readme/feature-gpu-en-light.svg" width="100%" alt="GPU acceleration diagram: Metal apps, guest driver, virtual GPU, metal2vulkan, host GPU" />
+  </picture>
+</p>
+
+### No typing during install
+
+Installers come straight from Apple, and one click in Recovery starts the install.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/readme/feature-install-en-dark.svg" />
+    <img src="./.github/readme/feature-install-en-light.svg" width="100%" alt="Install flow diagram: download and setup are automatic, then three clicks" />
+  </picture>
+</p>
+
+### Works with Windows
+
+Clipboard, shared folders, drag-and-drop file transfer and Windows IMEs just work, plus SSH and VS Code Remote-SSH.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./.github/readme/feature-interop-en-dark.svg" />
+    <img src="./.github/readme/feature-interop-en-light.svg" width="100%" alt="Interop diagram: clipboard, shared folder, drag-and-drop, IME and SSH" />
+  </picture>
+</p>
+
+There are also one-click restore points, instant VM clones, a tray mode and a command line; see the [changelog](./CHANGELOG.md) for more.
+
+## Quick Start
+
+Reims-Go requires 64-bit Windows 10 or 11 with virtualization enabled in BIOS, a Vulkan-capable discrete GPU (NVIDIA RTX recommended), at least 16 GB of RAM, and at least 150 GB of free disk space outside the system drive.
+
+Download the executable from [Releases](https://github.com/Nwflower/Reims-Go/releases/latest) and double-click it.
+
+1. Pick a data folder, check your PC, and install the runtime on first launch; if Windows virtualization is off, turn it on in one click and restart Windows.
+2. Click **+** in the sidebar and choose **Offline installer** as the source.
+3. Start the VM, click the keyboard icon in Recovery Terminal to start installing, and click **Exit recovery mode** once Setup Assistant appears.
+4. Click **Install…** on the Guest Tools row of the VM page, then run the displayed command in macOS Terminal.
+
+<details>
+<summary>Command line</summary>
+
+```powershell
+reims-go doctor | Out-Host                    # Check your PC
+reims-go runtime fetch | Out-Host             # Install the runtime
+reims-go installer download tahoe | Out-Host  # Download an installer
+reims-go vm create macos-tahoe | Out-Host     # Create a VM
+reims-go vm start macos-tahoe | Out-Host      # Start the VM
+```
+
+`| Out-Host` (or `| more` in cmd) makes the terminal wait for the command to finish; `reims-go help` lists every subcommand.
+
+</details>
+
+<details>
+<summary>Build from source</summary>
+
+With Go 1.26+, Node.js 22, pnpm 10 and the [Wails CLI](https://wails.io/docs/gettingstarted/installation) v2.17.1, run `wails build` in the repository root; the binary is written to `build\bin\reims-go.exe`. The runtime is built separately by the [Reims vGPU fork](https://github.com/yxc0915/reims-vgpu).
+
+</details>
+
+## FAQ
+
+<details>
+<summary><b>Is it legal to run macOS on a non-Apple PC?</b></summary>
+<br>
+
+The macOS license only permits virtualization on Apple hardware; do not use it beyond personal study and research. Reims-Go distributes no Apple files, and installers are downloaded directly from Apple by your own machine.
+
+</details>
+
+<details>
+<summary><b>Does it work with AMD GPUs or integrated graphics?</b></summary>
+<br>
+
+Not yet verified. If acceleration fails, switch graphics to VMware SVGA in the VM settings to boot without GPU acceleration.
+
+</details>
+
+<details>
+<summary><b>Windows blocked the exe. What now?</b></summary>
+<br>
+
+The exe isn't code-signed yet. Click **More info** → **Run anyway**, or verify it against `SHA256SUMS.txt` from Releases.
+
+</details>
+
+<details>
+<summary><b>Does it need admin rights or upload my data?</b></summary>
+<br>
+
+Admin approval is only needed to turn on WHPX. The app only talks to Apple, GitHub and the plugin market, and collects no usage statistics.
+
+</details>
+
+<details>
+<summary><b>How do I uninstall it?</b></summary>
+<br>
+
+Quit from the tray, then delete the exe and the data folder you chose.
+
+</details>
+
+## Plugins
+
+Install themes, language packs, VM templates and more from the app's **Plugins** page; if a plugin breaks startup, launch with `reims-go --safe-mode` to skip it. To write plugins, see [`docs/plugin-architecture.md`](./docs/plugin-architecture.md).
+
+## Community
+
+- Join the [Discord server](https://discord.gg/Tj682rW5rS) for English and Chinese discussion, troubleshooting, and hardware reports.
+- Join QQ Group [1136042744](https://qm.qq.com/q/TBmRJlVbSo) for Chinese community chat.
+- Browse the [`reims-go`](https://github.com/reims-go) GitHub organization for the official plugin market.
+
+Report bugs in [Issues](https://github.com/Nwflower/Reims-Go/issues) with the output of `reims-go doctor`.
+
+## License and Acknowledgements
+
+Reims-Go is licensed under [Apache-2.0](./LICENSE) and provided "as is". Runtime component licenses are listed in [`NOTICE.md`](./NOTICE.md). Thanks to [reims-vgpu](https://github.com/steelbrain/reims-vgpu), [QEMU](https://www.qemu.org/), [OpenCore](https://github.com/acidanthera/OpenCorePkg), and [Wails](https://wails.io/).
+
+Community link to [LINUX DO](https://linux.do/).
+
+## Star History
+
+<a href="https://www.star-history.com/#Nwflower/Reims-Go&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Nwflower/Reims-Go&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Nwflower/Reims-Go&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Nwflower/Reims-Go&type=Date" />
+  </picture>
+</a>
+
+<br />
+
+<p align="center"><sub>Reims-Go is not affiliated with Apple Inc. or the upstream reims-vgpu project. macOS is a registered trademark of Apple Inc.</sub></p>
+
+--- [GITHUB #10] ---
+Source: github
+Title: tdl-next
+Full Name: beautifulrem/tdl-next
+URL: https://github.com/beautifulrem/tdl-next
+Stars: 1674
+Forks: 33
+Language: Rust
+Topics: cli, downloader, file-transfer, mtproto, ratatui, resumable-download, rust, tdl, telegram, telegram-downloader, telegram-export, telegram-uploader, tui, uploader
+Created At: 2026-11-26T17:00:03Z
+Updated At: 2026-12-02T13:47:06Z
+Description: A fast, resumable Telegram downloader, uploader and exporter, written in Rust. Command-line tool and full-screen TUI.
+
+README:
+<div align="center">
+  <img src="docs/assets/img/logo.png" width="120" alt="tdl-next logo">
+  <h1>tdl-next</h1>
+  <p><b>Fast, resumable Telegram media transfers from your terminal.</b><br>
+  Download, upload, forward, export, and stream with <code>tdln</code>, a Rust rewrite of <a href="https://github.com/iyear/tdl">tdl</a>.</p>
+  <p>
+    <a href="https://github.com/beautifulrem/tdl-next/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/beautifulrem/tdl-next/ci.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+    <a href="https://github.com/beautifulrem/tdl-next/releases/latest"><img src="https://img.shields.io/github/v/release/beautifulrem/tdl-next?style=flat-square&color=blue" alt="Release"></a>
+    <a href="https://www.npmjs.com/package/tdl-next"><img src="https://img.shields.io/npm/v/tdl-next?style=flat-square&color=cb3837" alt="npm"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-green?style=flat-square" alt="License: AGPL-3.0-only"></a>
+  </p>
+  <p>
+    <b>English</b> · <a href="README_zh.md">简体中文</a> · <a href="docs/README.md">Docs</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="https://linux.do">LINUX DO</a>
+  </p>
+  <img src="docs/assets/demo/tui.gif" width="100%" alt="tdln tui: the startup banner, queueing three wallpapers from the Chats view, live progress in Transfers, the Network throughput chart, Accounts, History, and the keyboard overlay">
+  <p><sub>A real <code>tdln tui</code> session, recorded against the offline mock Telegram cluster from the test suite.</sub></p>
+</div>
+
+## Why tdl-next
+
+[iyear/tdl](https://github.com/iyear/tdl) made Telegram downloads scriptable. tdl-next keeps its command shape and rebuilds the engine in Rust: every data center gets its own pool of media connections, progress is saved per chunk in SQLite so a killed process resumes where it stopped, and the same engine drives a scriptable CLI and a fullscreen TUI. It installs next to Go `tdl` without sharing a single path or variable.
+
+## Highlights
+
+- **Parallel multi-DC transfers.** Dedicated media lanes per data center, with concurrency that backs off on flood waits and recovers on its own.
+- **Crash-safe resume.** Chunk-level progress in SQLite WAL; an interrupted download refetches only the chunks it never wrote.
+- **Two front ends, one engine.** Inline progress and receipts in the shell, `--json` / `--jsonl` and fixed exit codes for scripts, and a six-view [fullscreen TUI](docs/tui.md).
+- **Streaming without downloading.** `tdln dl --serve` puts allowlisted media on `127.0.0.1` with token auth and byte-range seeking for `mpv` or VLC.
+- **Filters and safe filenames.** Select by extension, MIME prefix, and size, route uploads into forum topics, and name files with [templates](docs/filtering-and-templates.md) that cannot escape the target folder.
+- **Secrets stay out of the database.** Auth keys live in the OS keychain or an `Argon2id` + `ChaCha20-Poly1305` vault, never in SQLite.
+
+## Install
+
+```sh
+# macOS and Linux (checks SHA-256 against the release checksums; no root needed)
+curl -fsSL https://raw.githubusercontent.com/beautifulrem/tdl-next/main/scripts/install.sh | sh
+
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/beautifulrem/tdl-next/main/scripts/install.ps1 | iex
+
+# npm, pnpm, or bun (or run once with: npx tdl-next)
+npm install -g tdl-next
+```
+
+<details>
+<summary><b>Cargo</b></summary>
+
+Rust 1.96 or newer. Add `--no-default-features` for a minimal headless build without the TUI and `--serve`.
+
+```sh
+cargo install --git https://github.com/beautifulrem/tdl-next.git tdl-cli --locked
+```
+
+</details>
+
+<details>
+<summary><b>Docker</b></summary>
+
+```sh
+docker run --rm -it \
+  -e TDLN_VAULT_PASSPHRASE="change-me" \
+  -v "$HOME/.tdl-next:/data" \
+  -v "$PWD/downloads:/downloads" \
+  ghcr.io/beautifulrem/tdl-next:latest doctor
+```
+
+</details>
+
+Prebuilt archives, provenance checks, proxies, and shell completions are in [docs/installation.md](docs/installation.md).
+
+## Quick start
+
+<img src="docs/assets/demo/cli.gif" width="100%" alt="tdln version drawing its banner, tdln chat ls listing five chats, and tdln dl downloading three files with live progress and a receipt">
+
+```sh
+# 1. Sign in: import Telegram Desktop, scan a QR code, or use a login code
+tdln login -T desktop
+tdln login -T qr
+
+# 2. Download a message or a whole album
+tdln dl -u https://t.me/telegram/458 -d ./downloads --group
+
+# 3. Export a chat, then fetch its videos up to 500 MiB, resuming anything unfinished
+tdln chat export -c @telegram -T last -i 200 -o tdln-export.json
+tdln dl -f tdln-export.json -d ./downloads --mime video/ --max-size 524288000 --continue --skip-same
+
+# 4. Stream to a local player instead of downloading first
+tdln dl -u https://t.me/telegram/459 --serve --port 8080
+
+# 5. Upload photos as albums, forward a post, or open the TUI
+tdln up -p ./photos -c me --photo --group
+tdln fwd --from https://t.me/telegram/458 --to me
+tdln tui
+```
+
+Use `-n <namespace>` to keep several accounts apart and `tdln doctor` to check connectivity and storage. The [Quickstart](docs/quickstart.md) walks through each step, and the [CLI reference](docs/cli.md) lists every command and flag.
+
+## Fullscreen TUI
+
+`tdln tui` watches transfers, browses chat media, and switches accounts without leaving the terminal. Press `1`–`6` to move between views, `?` for every key.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/demo/chats.png" alt="Chats view: chats on the left, the selected chat's media on the right"></td>
+    <td width="50%"><img src="docs/assets/demo/network.png" alt="Network view: throughput chart above the connection pool"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Chats</b>: pick a file and press <code>d</code> to download it</sub></td>
+    <td align="center"><sub><b>Network</b>: throughput, lanes, proxy, and storage health</sub></td>
+  </tr>
+</table>
+
+It follows your terminal's light or dark theme, uses the blue-to-orange brand gradient on truecolor terminals, and falls back to plain text styles under `NO_COLOR`. See [docs/tui.md](docs/tui.md).
+
+## Performance
+
+Loopback benchmarks on an Apple M4 with byte-exact SHA-256 checks. Methodology and raw numbers are in [docs/benchmarks.md](docs/benchmarks.md).
+
+| Workload | `tdln` (Rust) | Go `tdl` | Peak RSS (`tdln`) |
+|---|---:|---:|---:|
+| 50 × 64 KiB small-file batch | 309.5 ms | 5,057.7 ms | 13.9 MiB |
+| 100 MiB multi-connection download | 89.0 ms | 247.1 ms | 120.0 MiB |
+| 200 state/progress writes | 26.2 ms | 1,636.1 ms | 10.4 MiB |
+| 4 GiB streaming download (8,192 chunks) | 3,056.2 ms (1.34 GiB/s) | — | 23.5 MiB |
+| Cold `--help` startup (`hyperfine`) | 4.6–12.0 ms | 19.7–34.6 ms | 8.9 MiB |
+
+## Coming from Go `tdl`
+
+`tdln` leaves `~/.tdl`, `TDL_*` variables, and `_tdl` completions alone; its own state lives in `~/.tdl-next` under `TDLN_*`. Bring accounts over with `tdln login -T desktop|qr|code`, and move them between machines with `tdln backup` / `tdln recover`. Flag mappings and the deliberate security differences are in [docs/migration.md](docs/migration.md). The original Go source is archived on the [`Go`](https://github.com/beautifulrem/tdl-next/tree/Go) branch.
+
+## Documentation
+
+| | |
+|---|---|
+| **Getting started** | [Installation](docs/installation.md) · [Quickstart](docs/quickstart.md) · [Migrating from Go `tdl`](docs/migration.md) |
+| **Reference** | [CLI](docs/cli.md) · [Fullscreen TUI](docs/tui.md) · [Filtering & templates](docs/filtering-and-templates.md) |
+| **Engineering** | [Architecture](docs/architecture.md) · [ADR 0001](docs/adr/0001-protocol-backend.md) · [Security design](docs/security.md) · [Benchmarks](docs/benchmarks.md) · [Testing](docs/testing.md) · [Releasing](docs/releasing.md) |
+
+All documentation is also available in [简体中文](docs/zh/README.md).
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Acknowledgements
+
+tdl-next started from the ideas in [iyear/tdl](https://github.com/iyear/tdl) and is built on [grammers](https://codeberg.org/Lonami/grammers) and [ratatui](https://github.com/ratatui/ratatui); see [NOTICE](NOTICE). Licensed under [AGPL-3.0-only](LICENSE).
+
+Thanks to the [LINUX DO](https://linux.do) community for its support.
+
+################################################################################
+SECTION 2: HACKER NEWS TOP 5 STORIES
+################################################################################
+
+--- [HACKER NEWS #1] ---
+Source: Hacker News
+Title: Warren Buffett has died
+URL: https://www.cnbc.com/2026/12/01/warren-buffett-dies-at-age-96.html
+Points: 1965
+Comments: 754
+Published At (Unix): 1796166252
+
+Article Text:
+Warren Buffett, the lovable tycoon and philanthropist who became one of the world's richest and most respected investors, died Tuesday at age 96. His death was announced by Berkshire Hathaway.
+The former chairman and CEO of Berkshire Hathaway amassed a personal fortune worth about $160 billion. He and his late Berkshire partner, Charlie Munger, invested in everything from airlines to American Express, from banks to batteries, from cars to Coca-Cola, not to mention insurance companies, media companies, railroads, real estate and technology.
+Buffett stepped down as CEO at the end of 2025 and was succeeded by Greg Abel, who was Berkshire's vice chairman of noninsurance operations. In September of this year, he stepped down as chairman as well, moving into the chairman emeritus role and remaining on the board. His son Howard Buffett replaced him as chairman.
+"History will record Warren as the greatest investor of all time. Those who knew him, in person or through his letters, will remember something rarer: a man who never stopped learning and teaching," said Abel in a statement.
+"This country gave Warren his opportunities, and he spent a lifetime teaching others to pursue theirs and giving back on a scale few will ever match. He was, in every sense, a great American. All of us at Berkshire will miss him," added Abel.
+Buffett generated a nearly 20% compounded annual return in six decades leading Berkshire, almost double the S&P 500. In August 2024, Berkshire became the first nontechnology company to top a $1 trillion market capitalization. It closed Tuesday worth $1.2 trillion.
+"Today, our family lost a father, grandfather, and great-grandfather whose guidance, humor, and steady presence shaped our lives in ways that extend far beyond his public accomplishments," said his son Howard, in a statement. "After our family and his friends, my father loved nothing more than Berkshire, and he cared deeply about its ability to continue to thrive after he was gone."
+Buffett's genius at investing, along with his jovial wisdom, helped earn him such nicknames as the Oracle, Wizard or Sage of Omaha, Nebraska. His annual Berkshire shareholders meetings typically drew tens of thousands of people to his hometown and were often referred to as the "Woodstock of Capitalism."
+"His greatest gift to society may well be his ability to explain simple investment principles in a homespun manner that investors can easily understand," Vanguard Group's late founder, Jack Bogle, wrote in an essay published in the 2018 book "The Warren Buffett Shareholder."
+After Buffett pledged in 2006 to give away 99% of his fortune to charity, he donated more than $60 billion. In July 2026, he said he planned to accelerate his philanthropy, aiming to distribute all of his Berkshire wealth by 2034 to four family-linked foundations. This past Thanksgiving, he more than quadrupled his annual donations to $5.5 billion.
+Early life
+Warren Edward Buffett was born in Omaha on Aug. 30, 1930, the second of three children of Leila and Howard Buffett. His paternal grandparents had a grocery business. His father was in the investment business and served on the Omaha school board before being elected to Congress in 1942 as a Republican.
+At age 11, Buffett made his first stock purchase — three shares of Cities Service preferred at $38 per share. After the stock plunged and then rose to $40, he quickly sold his holdings, only to see it surge later. That taught him a big lesson — it's not a good idea to try to guess when to buy a stock and when to unload it.
+As a teenager, Buffett delivered newspapers in Washington — half a million over four years, by his own count — earning enough to invest in a Nebraska farm.
+At 17, Buffett enrolled at the University of Pennsylvania's Wharton School and, after transferring, he graduated two years later from the University of Nebraska, Lincoln, with a bachelor's in business administration. He went on to Columbia University, where he earned a master's in economics after being mentored by value-investing guru Benjamin Graham, whose books included "The Intelligent Investor." Buffett considered Graham his greatest teacher aside from his parents.
+"'The Intelligent Investor' changed my life," Buffett told Berkshire shareholders in 2013. "Graham's book gave me a philosophy, a bedrock philosophy on investing that made sense. I mean he taught me how to think about a stock. He taught me how to think about the stock market. And he taught me that the market was there not to instruct me, but to serve me. ... He taught me to think about stocks as pieces of businesses rather than ticker symbols or things you could chart."
+A future partner
+Like Buffett, Munger worked at Buffett's grandfather's grocery store in Omaha as a youth. But the two future partners didn't meet until years later, in 1959, when an investor client of the then-29-year-old Buffett introduced them. Munger, who was 35 at the time, was a California-based lawyer who had returned to his native Omaha to close his late father's legal practice. The two hit it off and stayed in contact despite living half a continent away from each other.
+"We think so much alike that it's spooky," Buffett recalled in a 1977 interview with the Omaha World-Herald a year before Munger became Berkshire vice chairman. "He's as smart and as high-grade a guy as I've ever run into."
+"We have never had an argument in 62 years. Not that we agree on everything, but we've never gotten mad at each other," Buffett said at the May 2021 Berkshire shareholder meeting, held in Los Angeles.
+When Munger died in November 2023, Buffett said the conglomerate "could not have been built to its present status without Charlie's inspiration, wisdom and participation."
+Berkshire Hathaway was a troubled 123-year-old textile manufacturing company in New Bedford, Massachusetts, when Buffett began investing in it in 1962.
+"Buying the stock ... was like picking up a discarded cigar butt that had one puff remaining in it," he wrote in a 2015 letter to commemorate his golden anniversary as Berkshire chief. "Though the stub might be ugly and soggy, the puff would be free. Once that momentary pleasure was enjoyed, however, no more could be expected."
+Two years later, then-CEO Seabury Stanton tried to buy back Buffett's minority stake for $11.50 a share. But in the official tender, Stanton offered 12½ cents a share less, and Buffett said no.
+"I bristled at Stanton's behavior and didn't tender," Buffett wrote in the 2015 letter. "That was a monumentally stupid decision."
+As the textile business was failing, Buffett used Berkshire as a holding company for the many businesses and stocks he would purchase over the following decades.
+Buffett and Munger worked together informally for many years. Munger helped modify Buffett's investment strategy, tweaking Graham's philosophy of buying very underpriced securities and selling them when their prices rose.
+Munger guided Buffett toward buying excellent companies at a fair price and holding on to them. They both cite the 1972 purchase of See's Candies as a turning point.
+Munger persuaded Buffett to sign off on Berkshire's purchase of See's Candies for $25 million, even though the California candy maker had annual pretax earnings of only about $4 million. It has since produced well over $2 billion in income for Berkshire.
+"He weaned me away from the idea of buying very so-so companies at very cheap prices, knowing that there was some small profit in it, and looking for some really wonderful businesses that we could buy in fair prices," Buffett told CNBC in May 2016.
+Or as Munger put it at the 1998 Berkshire shareholder meeting: "It's not that much fun to buy a business where you really hope this sucker liquidates before it goes broke."
+'Buy and hold'
+Buffett became a staunch advocate of the buy-and-hold strategy.
+"I never know what markets are going to do," he told CNBC in early 2016. "They're going to go up. But in terms of what's going to happen in a day or a week or a month or a year even, I never felt that I knew it then and I never felt it was important. I will say that in 10 or 20 or 30 years, I think stocks will be a lot higher than they are now."
+Buffett also applied the strategy to his residences. He lived in the same modest Omaha home he purchased in 1958 for $31,500.
+"I'm happy there," he told the BBC in "The World's Greatest Moneymaker." "I'd move if I thought I'd be happier someplace else."
+He also loved a beach house he purchased in Laguna Beach, California, in 1971 for $150,000. Forty-six years later, in 2017, he put it on the market for $11 million. He sold it a year later for $7.47 million, according to The Orange County Register.
+In his characteristic down-to-earth fashion, he still drove himself to his Berkshire office every day in his Cadillac, even in his 80s. In a 2018 interview on CNBC, Buffett said he was still using a flip phone, despite annual Christmas urgings from former Apple CEO Tim Cook to switch to an iPhone. In early 2020, he said he finally gave in and got an iPhone 11.
+One investment that had a rough ride was Kraft Heinz. After a slide in the stock in August 2019, Berkshire had lost more than $5 billion that year on its investment.
+In another disappointment, Berkshire sold its remaining 31 newspapers, including the Omaha World Herald, to Lee Enterprises in early 2020 for $140 million in cash. Eight years earlier, in a 2012 letter to editors and publishers of newspapers Berkshire was acquiring at the time, Buffett said he "loved newspapers all of my life — and always will," and professed that he read five a day. "Call me an addict," he said. But in 2019, with the precipitous decline in advertising, he called the newspaper industry "toast."
+The billionaire supported Democrats Barack Obama and Hillary Clinton in their White House runs. During the latter's failed 2016 campaign, Buffett even released his own tax returns in an unsuccessful attempt to get Donald Trump to disclose his IRS filings.
+The returns showed Buffett paid federal income taxes of $1.85 million in 2015 on adjusted gross income of $11.56 million and total deductions of $5.48 million. His charitable contributions totaled $2.86 billion, nearly all of which were not taken as deductions.
+"I have paid federal income tax every year since 1944, when I was 13. (Though, being a slow starter, I owed only $7 in tax that year.)," Buffett's statement said, using his down-home middle-American humor.
+Buffett put his money where his mouth was. Three months after Trump's election, he had invested so many billions in stocks in that post-election period that he lost count. "I quit when I got to $20 billion," he told CNBC.
+But during the Covid-19 pandemic, Buffett announced that Berkshire was not making any major investments, given the uncertainty.
+"We have not done anything because we haven't seen anything that attractive," Buffett told the online-only audience of shareholders at the annual meeting on May 2, 2020, where he was joined by Abel but not by his usual sidekick, Munger.
+Buffett opened the meeting with a firm message: "Nothing can stop America when you get right down to it." 
+The philanthropist
+In 2010, Buffett, Microsoft co-founder Bill Gates and his then-wife, Melinda Gates, founded The Giving Pledge to encourage wealthy people to donate half their net worth to charity.
+"Some material things make my life more enjoyable; many, however, would not," Buffett said on the organization's website. "I like having an expensive private plane, but owning a half-dozen homes would be a burden. Too often, a vast collection of possessions ends up possessing its owner."
+"The reaction of my family and me to our extraordinary good fortune is not guilt, but rather gratitude," he said. "Were we to use more than 1% of my claim checks on ourselves, neither our happiness nor our well-being would be enhanced. In contrast, that remaining 99% can have a huge effect on the health and welfare of others."
+The Gates Foundation, established by Bill and Melinda Gates, was the largest recipient of Buffett's Berkshire donations, receiving more than $47 billion worth of the company's stock. In 2026, Buffett excluded the foundation from his annual gift. Buffett denied that the revelation of Bill Gates' connection with the late convicted sex offender Jeffrey Epstein was the reason, though he called the association "distasteful."
+One of Buffett's tools for raising money for charity was auctioning a chance to dine with him over lunch. He did it for the 21st and final time in 2022, raising money for the Glide Foundation, which helps homeless people in San Francisco.
+That final lunch garnered a record $19 million bid from an anonymous bidder. The previous record was set in 2019 by a crypto investor, Justin Sun, who paid $4.57 million for the lunch in hopes of changing Buffett's aversion to bitcoin. It didn't change his mind, Buffett told CNBC in 2020.
+Another philanthropic tool was his ukulele. Encouraging the audience at the 2012 Forbes 400 Summit on Philanthropy to remember the needy, he played a ukulele-guitar duo with Jon Bon Jovi. They sang Bette Midler's "The Glory of Love," whose opening line is "You've got to give a little."
+Family life
+Buffett started playing the ukulele as a college student to impress a girlfriend. Instead, he impressed an Omaha mandolin player named Bill Thompson and married Thompson's daughter, Susan, in 1952.
+Although their fathers knew each other, Susie and Warren didn't meet until college. She was introduced to him by her roommate at Northwestern University, Buffett's sister Roberta.
+They married in 1952 and had three children, Susan, Howard and Peter. Buffett and his wife separated in 1977, but they remained on amicable terms.
+During their separation, Buffett remained at the Omaha house while his wife lived in San Francisco pursuing a cabaret singing career. She was on the Berkshire board and was president of the Buffett Foundation.
+"There's no finer human being than who he is," Susie Buffett said in an interview shortly before her death in 2004 at age 72 from a stroke.
+In fact, she introduced him to Astrid Menks, who worked in a cafe where Susie performed. Menks moved in with Buffett in 1978 with his wife's approval. The three sent out Christmas cards signed "Warren, Susie and Astrid," according to The Guardian.
+Menks and Buffett married on Aug. 30, 2006, his 76th birthday. She was 60 at the time.
+"Astrid and my mother were very close — really loved each other," daughter Susan Buffett told The New York Times in a story about the wedding.
+Astrid shared Buffett's frugality. She shopped at thrift stores for clothing, and their wedding reception was at a Bonefish Grill, the casual-dining seafood chain.
+In 2015, Buffett announced that upon his death, his son Howard would become the unpaid nonexecutive chairman of Berkshire's board, but ended up giving him the chairman role earlier this year.
+"On my death, Berkshire's ownership picture will
+
+--- [HACKER NEWS #2] ---
+Source: Hacker News
+Title: Amazon Ergo: A fast, cost-effective open-weights model
+URL: https://www.aboutamazon.com/amazon-ergo
+Points: 1594
+Comments: 629
+Published At (Unix): 1796147550
+
+Article Text:
+Today we are introducing Amazon Ergo, an agentic reasoning model built for real-world work. We’ve designed Ergo to excel at enterprise agent and software development work while being one of the fastest and lowest-cost models available today.
+We’re also excited to be releasing Ergo as a fully open-weights model. Customers have told us that open-weights put them in control of their AI, whether they want to run a model on their own hardware or customize it with their own data. With Ergo, users get a highly capable model along with the control and flexibility of open-weights.
+Ergo performs strongly on common agentic benchmarks, such as DeepSWE, AutomationBench-AA, and Terminal-Bench Science 0.1. It ranks first among U.S. open-weights models on all seven coding benchmarks we report, and first or second among all the open-weights models we compare against.
+We’ve also tested Ergo on real-world tasks drawn from across Amazon’s businesses, ranging from retail to chip design. These are held-out tasks: their data is kept out of training, so we believe they are the most objective measure of how Ergo will perform on the varied, real problems customers use AI to solve. On this held-out set, Ergo outperforms every open-weights model we tested, as well as the previous generation of proprietary models, GPT-5.5 and Opus 4.8.
+Benchmark results
+Among open-weights models, Ergo ranks first across our held-out evals and competitively on public coding benchmarks like DeepSWE, AutomationBench-AA and Terminal-Bench Science 0.1.
+We compare Ergo with leading open-weights models and, for reference, with current- and previous-generation closed models.
+Ergo is also faster and cheaper per task. On AI SWE, it averages 14.3 minutes and $1.41 per task: 50% faster than Kimi K3.1 Pro, at about 10% lower cost.
+Ergo at work
+Ergo can carry out long, multi-step tasks autonomously: it explores the problem, verifies its work, and stops once the task is complete. Engineers can hand it a design document and get a working feature, researchers and educators can turn an idea into an interactive demo in minutes, and analysts and legal teams can have it check documents against a policy or uncover errors hidden in their data. In the examples below, working from a single prompt with no human input, Ergo wrote a complete chess game with a computer opponent, rendered starlight bending around a black hole, and triaged a weekend’s worth of customer support email.
+Built for speed
+Ergo runs at over 400 output tokens per second on Amazon Bedrock, where it is served on AWS Trainium3. That’s more than twice as fast as comparable models. It costs $1 per million input tokens and $3 per million output tokens, a fraction of the cost of models with similar capabilities. Ergo’s speed comes from co-designing the model, hardware, and software.
+Turbo mode. Ergo can also run on Trainium3SR, which pairs Trainium3 with a specialized SRAM-based chip designed to take on work from the token generation phase of inference. Running on both chips, Ergo reaches 2,200 output tokens per second, nearly 5x its already industry-leading standard speed. Turbo mode is available in limited preview, and its pricing will be announced later.
+How we built Ergo
+We built the infrastructure behind Ergo from scratch in 11 months, allowing us to scale pretraining, data, and post-training. Ergo was pretrained on large GPU clusters on AWS and post-trained on a mix of accelerators, including Trainium. Our pretraining infrastructure is fault-tolerant and bitwise deterministic, achieving 96% goodput throughout pretraining.
+Architecture
+Ergo is a mixture-of-experts transformer. Each token passes through only a small part of the network, so the model has 1.1 trillion parameters in total but uses only 55 billion of them for each token.
+Compute efficiency
+Compute is one of the largest costs of building a frontier model. By our estimate, Ergo’s base model is 19.6 times as efficient as Kimi K2 Base on code, and 5.9 times as efficient on documents.
+How we measure it. Efficiency is defined as the ratio of compute necessary to achieve a fixed loss (in nats per byte, NPB). We measure loss on two held-out datasets: code, from a snapshot that predates widespread use of AI coding agents, and documents. Neither is publicly available, and both were deduplicated against Ergo’s training data.
+With much less training compute, Ergo’s base model has lower loss on code than every model we scored from other labs, including the post-trained Kimi K3.1 Pro and Kimi K3 (0.1559 vs 0.1564 NPB), and is 0.0002 behind Kimi K3 on documents.
+Scaling ladder
+We used scaling laws to predict the performance of our largest models by fitting against a ladder of smaller ones. Our intermediate and largest models match the prediction almost exactly, indicating near-perfect extrapolation even over two orders of magnitude more training compute. We achieved this through research into architecture, optimization, and data methods that stabilize training, resulting in a pretraining run with no loss spikes from start to finish.
+Safety and privacy
+Ergo is built to work as a coding agent, and an agent that can run commands can also delete files or expose credentials. We evaluated Ergo before release in three areas: harmful content, agentic behavior, and privacy. In each area we tested both sides: that Ergo declines what it should, and that it still helps with legitimate requests.
+In our tests, Ergo consistently declines requests for harmful content, including requests disguised as role-play, fiction, or claimed authority, while still answering legitimate questions on sensitive topics. In sandboxed agentic scenarios, we checked that it stops and asks before a dangerous action and simply does the work when a request is safe. Ergo is trained to be resistant to malicious instructions planted in the content it reads. We also checked that it avoids outputting private information about people. These behaviors are enabled by safety-focused scaling: data curation and processing in pretraining and safety post-training. In addition, we worked with specialized firms to evaluate Ergo under Amazon’s Frontier Model Safety Framework, including on Offensive Cyberoperations, Chemical, Biological, Radiological and Nuclear (CBRN) capabilities, Loss of Control, and Harmful Manipulation. You can read more about our approach to evaluations in Ergo’s AI Service Card and our upcoming Frontier Model Safety Report.
+Privacy on Amazon Bedrock. On Bedrock, Ergo runs with zero data retention: Amazon does not store your prompts or outputs, and your data is never used to train models. It runs on infrastructure built on the AWS Nitro System, with zero operator access. Amazon Bedrock Guardrails add another optional layer of protection.
+Self-hosted deployments. Because the weights are open, customers who fine-tune or self-host Ergo are responsible for evaluating and safeguarding their own deployments, including protecting their own runtime data, and applying appropriate runtime controls.
+License
+Ergo’s weights are available under the Amazon Ergo Open-Weights License. The license is free of charge. You can run, fine-tune, modify, and redistribute Ergo, and build it into commercial products, as long as you follow the acceptable use policy.
+What's next
+Ergo is the first step on our path to safe frontier intelligence. We are still early on the scaling trajectory, and we will continue to train larger and more capable models.
+Read more on the Amazon Ergo product page, or get started today on Amazon Bedrock. Ergo will be available in Kiro today.
+Latest stories from AWS re:Invent
+
+--- [HACKER NEWS #3] ---
+Source: Hacker News
+Title: Cryptopocalypse
+URL: https://www.argmin.net/p/cryptopocalypse
+Points: 679
+Comments: 370
+Published At (Unix): 1796139469
+
+Article Text:
+Hi there, argmin readers. Today’s post is about quantum computing, cryptography, and AI fearmongering. Someone page Neal Stephenson.
+32 years ago, Peter Shor presented a world-changing breakthrough in the theory of computing, showing that the problems of integer factorization and discrete logarithm could be solved efficiently on a quantum computer. Now, quantum computers did not exist, but the concept had been floating around in interdisciplinary engineering circles. Inspired by the laws of quantum mechanics, quantum computer scientists modeled bits as Schroedinger cats. They envisioned logical operations, like AND and OR, as physical interactions between the cats. These quantum gates could be combined to build a complex web of states where the cats are combinatorially dead and alive. With this imaginary computing tool, Shor showed you could solve these tricky edge-case problems in NP intersect coNP. His paper meant that RSA, a method from 1977 used to encrypt data on the internet by assuming factoring integers was very hard, could be easily broken if we ever built a quantum computer.
+32 years later, we’re still using RSA.
+That’s because quantum computers don’t exist. Yes, a bunch of startups offer quantum snake oil to you from cloud providers, but those computers don’t do anything useful at all. Quantum computer engineers have never factored a number larger than 15 with a quantum computer.1 There are many reasons we don’t yet have a quantum computer, and plenty of people think we’ll never have one.2 I’m not against people trying to build one to prove the skeptics wrong. In trying to do the impossible, we learn a lot of important things along the way. In trying to build quantum computers, we have already learned a lot about engineering quantum systems and about the interplay between quantum mechanics and thermodynamics. Research is good! But I’m also not frightened by the prospect of a quantum computer destroying encryption systems.
+Now, I could bore you with more complexity theory today and tell you about the class BQP, which is the set of goofy number theory problems solvable with a hypothetical quantum computer. But I’d rather discuss the irresponsible actions of AI companies, cryptocurrency peddlers, and theoretical computer scientists this last week.
+On Thanksgiving (November 26), quantum computing blogger turned AI doomsday preacher Scott Aaronson released a post with the title
+HOLY SHIT HOLY SHIT HOLY SHIT HOLY SHIT
+He described a dinner party where he and his friends read abstracts of new theory papers by OpenAI that resolved a bunch of problems in theoretical computer science. In the middle of this hyperventilation, he wrote a sentence about cryptography: “I’m virtually certain, from multiple reliable sources, that the AI labs are now sitting on one or more bombshells in that area.”3
+This started a whisper campaign on the internet. On Friday, someone tweeted that rumors said one of the AI companies had cracked 2048-bit RSA. On Saturday, I posted what I thought was a funny tweet about complexity classes, and paranoid androids started pleading with Grok to tell them they’d be safe. That same day, the Guardian parroted Aaronson’s claims, writing that AI companies were “sitting on ‘bombshell’ revelations that could cause global chaos, experts believe.” On Sunday, Elon Musk endorsed the RSA rumor. If this were true, we’d face a period of incredible computational turmoil, forcing us to rapidly switch to some post-public-key encryption world.
+Finally, on Monday, Anthropic released the actual result. The bombshell was a pure theory result that shouldn’t even be a big deal in theoretical cryptography. It was a galactic quasipolynomial-time quantum algorithm for a very particular proposed post-quantum encryption scheme. Galactic means it would require a computer that uses more bits than atoms in the universe. Quasipolynomial means it runs slower than polynomial time for all polynomials.4 Quantum means it has to run on a quantum computer. Quantum computers don’t exist.
+This is a total nothing result. It was “surprising” because the encryption scheme it broke was supposed to be impervious to quantum computers. Technically, the scheme is still impervious to quantum computers because the algorithm requires a quantum computer larger than the universe, and quantum computers don’t exist.
+To reiterate, Peter Shor published a non-galactic quadratic-time quantum algorithm to break RSA 32 years ago. The world didn’t end. Just because Anthropic has started working on cryptography doesn’t mean the world will end now. Moronic AI toadies will take to Twitter to inform us how this is the worst AI will ever be at cryptography. That’s fine. But also, quantum computers don’t exist.
+The breathless rumormill started after arrogant Anthropic employees presented their “bombshell” to a group of cryptography experts and cryptocurrency swindlers at a conference at MIT on November 16. Knowing what we know now, there was absolutely no need to embargo these results. They could have posted this paper to arXiv or GitHub and bragged on Twitter, and nothing would have happened. Instead, Anthropic and their cryptographer friends let the rumors run amok, causing unnecessary panic. This company loves to tell us that they care deeply about safety and has deep connections to the rationalist community that constantly warns about infohazards. They clearly know better. And they also clearly haven’t figured out how to assemble a competent communications team.
+What a ridiculous world we live in. Anthropic ran a scare campaign around four useless crypto theory papers while their madman employee Levent Alpoge just casually dropped a proof of the Riemann Hypothesis on Twitter. The company consistently displays shady, arrogant, dangerous behavior. And its stock is going through the moon. This childish behavior is rewarded, and it’s what we should by now expect from these AI companies. Anthropic the AI company is the true AI safety threat. And our society is in a very bad position with said company having as much power as it does.
+In 2026, a group claimed to have factored 21, but they did so only by cooking the circuit in advance, knowing that 21=3x7.
+I’m one of them, but even though I wrote my master’s thesis on quantum computing, I don’t care enough to have internet fights about this.
+Can we please stop calling these companies “labs?” They are trillion-dollar corporations filled with bad actors.
+Technically speaking, quasipolynomial means the running time scales like
+To get a handle on what that means, use my friend Dimitris Papailiopoulos’s rule of thumb: if n^(log n) is quasi-polynomial, then 2^(log2 n) is quasi-constant. Any polynomial, no matter the degree, is quasi-constant!
+
+--- [HACKER NEWS #4] ---
+Source: Hacker News
+Title: Ty 1.0: Fast Python type checker and language server
+URL: https://astral.sh/blog/ty-1.0
+Points: 639
+Comments: 145
+Published At (Unix): 1796144120
+
+Article Text:
+TL;DR: ty is an extremely fast Python type checker and
+language server, written in Rust, and designed as an alternative to tools like mypy, Pyright, and
+Pyrefly.
+ty is now the default and most widely-deployed type checker at
+OpenAI, providing coverage for many millions of lines of critical Python. Internally, migrating to
+ty resulted in a median 24x speedup and 73% reduction in peak memory usage.
+We’re ready to recommend it for production use, for all users.
+At Astral, we build high-performance developer tools for the Python ecosystem. We're best known for
+uv, our Python package manager, and
+Ruff, our linter and formatter.
+Today, we're announcing the 1.0 release of ty, an extremely fast
+Python type checker and language server, written in Rust.
+You can install ty today with uv tool install ty@latest, or via our
+VS Code extension.
+Like the rest of the Astral toolchain, ty was built with an
+obsessive focus on performance.
+In our benchmarks, ty was the fastest type checker on 16 out of 18 ecosystem projects: 1.46x faster
+than Pyrefly and 3.56x faster than Zuban (both written in Rust), by geometric mean.
+ty’s architecture is built around "incrementality", which makes live updates extremely fast in the
+context of an editor or long-lived process. (In the future, we plan to leverage this incrementality
+to power workflows beyond the editor.)
+In our editor benchmarks, ty was the fastest language server on 14 out of 17 ecosystem projects
+(7.73x faster than Pyrefly, and 3.22x faster than Zuban).
+ty has grown rapidly over the past few months (despite its Beta status), with adoption in widely
+used projects like FastAPI and tox.
+In a November audit of the 25,000 most-downloaded PyPI packages, 11.6% of repositories with a type
+checker used ty, placing it third behind mypy and Pyright. Among those repositories created in the
+last year, 22.6% used ty, 26.0% used Pyright, and 62.9% used mypy.
+ty takes a novel approach to Python typing based on gradual and set-theoretic typing. It’s our
+belief that this foundation will enable us to build more than a “faster type checker.” We want to
+build a better type checker, and one that can co-evolve with Python’s type system.
+On the Python typing conformance suite, an imperfect proxy for real-world correctness, ty now
+records just 14 false positives and 13 false negatives, down from 224 and 405 at the Beta release.
+(For comparison, mypy reports 190 false positives and 109 false negatives.)
+The 1.0 release includes extensive improvements to core type checking, including a novel generics
+solver and support for extensive bidirectional inference. Of the eight type checkers we tested, only
+ty both reported the misspelled key below and accepted the function after we corrected it.
+For a more extreme example, consider satisfies_all, which conjoins an arbitrary number of
+predicates. ty infers that valid_batch needs an input that has a length and yields integers,
+accepting [1, 2, 3] and rejecting iter([1, 2, 3]).
+Mypy infers Never for the conjoined predicates’ input and rejects both calls. Pyright infers
+Sized from large_enough and flags the call to satisfies_all. Pyrefly infers
+Sized | Iterable[int] and accepts the iterator, which fails at runtime.
+We’ve also added opt-in return type inference for functions without return annotations. In the
+example below, decode checks that a log record has an id before returning it. ty carries that
+information to the caller, so it accepts record.id.
+With return type inference enabled, Pyright, Pyrefly, and Zuban infer LogRecord and flag the
+access to record.id. Mypy infers Any.
+In the Beta announcement, we highlighted our best-in-class diagnostic
+system and editor integrations. A single ty diagnostic can connect a warning to its cause, even
+across files, and suggest a fix.
+In 1.0, we also support applying those fixes automatically via ty check --fix.
+When migrating an existing project, you can now run ty check --add-ignore to add suppression
+comments in one pass.
+Alternatively, configure a
+diagnostic baseline and run
+ty check --update-baseline to record existing diagnostics in a separate file. Commit that file,
+and CI can flag new errors while you fix existing diagnostics over time.
+In our uv and ty integration announcement, we introduced
+support for type checking standalone Python scripts that declare their dependencies and Python
+requirements through inline metadata (PEP 723).
+By integrating with uv, ty can automatically prepare a separate environment for each script,
+allowing you to check an entire project and its scripts together, even when they require different
+Python versions or conflicting dependencies. The same integration powers completions, code
+navigation, and diagnostics in your editor.
+With the 1.0 release, this integration is available in preview
+and can now be enabled directly in your ty configuration with project-manager.script = "uv".
+Finally, we’ve made ty stricter in some places and more permissive in others.
+For example, ty now infers more precise types for containers and attributes without annotations,
+enabling it to catch errors even in lightly typed code.
+We've also relaxed some of the rules for narrowing types after checks like isinstance, so common
+Python patterns need fewer casts or annotations.
+In the example below, the parameter is annotated as Term | list[Term]. After
+isinstance(terms, list), we’d usually expect each item to be a Term. But a subclass of Term
+could also inherit from list[str], so the list could contain strings. ty now accepts term.text
+by default and flags the access when strict generic narrowing is enabled.
+These changes were informed by iterating with users and reviewing real projects in the ecosystem,
+balancing precision and usefulness with soundness. For users who want to prioritize soundness, ty
+offers opt-in settings like
+strict generic narrowing
+that often go beyond what other type checkers support.
+Similarly, ty supports many of the type-enforcement rules popular in mypy’s strict mode, sometimes
+going further. For example, ty can warn when a function returns Any, including partially-Any
+cases that mypy’s warn-return-any misses:
+ty is the most technically ambitious project I have ever worked on. Our goal was to build something
+genuinely new: an architecture designed around fine-grained incrementality, a novel application of
+gradual and set-theoretic typing to Python, and a foundation for entirely new kinds of developer
+tools. I feel immense pride in the core team as we ship 1.0 (Alex, Andrew, Aria, Carl, David, Dhruv,
+Doug, Ibraheem, Jack, Lérè, Micha, and Shunsuke).
+As in the Beta release, our immediate priority from here is supporting users as they adopt ty.
+Now that we’ve built the core of our type checker, though, we can start exploring its broader
+applications: type-aware linting, dead-code elimination, unused dependency analysis, type-aware test
+selection, and more.
+We want to make Python the most productive version of itself. And with ty, we can power an entirely
+new set of tools and capabilities for the language based on the most sophisticated Python type
+engine in the world.
+Just as with Ruff and uv, our commitment from here is that ty will get significantly better every
+week by working closely with our users. Thank you for building with us.
+
+--- [HACKER NEWS #5] ---
+Source: Hacker News
+Title: Advent of Code 2026
+URL: https://adventofcode.com/
+Points: 592
+Comments: 617
+Published At (Unix): 1796039570
+
+Article Text:
+Boot.dev - Escape tutorial hell by writing a ton of code. Master backend development and DevOps from start to finish on Boot.dev: the most addictive way to learn to code.
+  -    _||    -   __       - ///////  ///////// #       
+      /__\       /__\   -   ///////  ///////// #@   1 **
+.--_T |_n|  /\   |_n|      ///////  ///////// ###       
+'o-OO\IIIII/__\IIIIIIIIIIIIIIIIIIIIIIIIIIIIIII/##
+||_     *  |n_|      -     ////////// ____ ###H##       
+/__\    |         -    -  ////////// /|XX|\ ##H##   2 **
+|_n|     /\              //////////  |_[]_| #@H@#       
+        /__\                      ###@####@###H##
+        |__|                     IIIIIIIIIIIII\##       
+                                 #######@###@###@   3
+                                   #@#####

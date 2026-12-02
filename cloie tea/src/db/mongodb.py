@@ -6,14 +6,17 @@ from pymongo import ASCENDING, AsyncMongoClient, UpdateOne
 from src.config.config import MONGODB_DATABASE, MONGODB_URI
 
 
-_client = AsyncMongoClient(
-    MONGODB_URI,
-    serverSelectionTimeoutMS=5000,
-)
-_db = _client[MONGODB_DATABASE]
-_repositories = _db["github_repositories"]
-_hackernews = _db["hackernews_stories"]
-_collected_data = _db["collected_data"]
+_client: AsyncMongoClient | None = None
+
+
+def _get_database() -> Any:
+    global _client
+    if _client is None:
+        _client = AsyncMongoClient(
+            MONGODB_URI,
+            serverSelectionTimeoutMS=5000,
+        )
+    return _client[MONGODB_DATABASE]
 
 
 async def _upsert_by_keys(
@@ -60,7 +63,7 @@ async def upsert_collected_data(
 ) -> dict[str, int]:
     """Upsert merged collector items into the unified collected_data collection."""
     return await _upsert_by_keys(
-        _collected_data,
+        _get_database()["collected_data"],
         items,
         ("source", "source_id"),
         "collected item",
@@ -72,7 +75,7 @@ async def upsert_github_repositories(
 ) -> dict[str, int]:
     """Upsert GitHub repositories into github_repositories and collected_data."""
     repo_result = await _upsert_by_keys(
-        _repositories,
+        _get_database()["github_repositories"],
         repositories,
         ("source_id",),
         "GitHub repository",
@@ -86,7 +89,7 @@ async def upsert_hackernews_stories(
 ) -> dict[str, int]:
     """Upsert Hacker News stories into hackernews_stories and collected_data."""
     hn_result = await _upsert_by_keys(
-        _hackernews,
+        _get_database()["hackernews_stories"],
         stories,
         ("source_id",),
         "Hacker News story",
@@ -96,18 +99,25 @@ async def upsert_hackernews_stories(
 
 
 async def remove_github_repository(source_id: str) -> bool:
-    result = await _repositories.delete_one({"source_id": source_id})
-    await _collected_data.delete_one({"source": "github", "source_id": source_id})
+    db = _get_database()
+    result = await db["github_repositories"].delete_one({"source_id": source_id})
+    await db["collected_data"].delete_one({"source": "github", "source_id": source_id})
     return result.deleted_count == 1
 
 
 async def remove_hackernews_story(source_id: str) -> bool:
-    result = await _hackernews.delete_one({"source_id": source_id})
-    await _collected_data.delete_one({"source": "Hacker News", "source_id": source_id})
+    db = _get_database()
+    result = await db["hackernews_stories"].delete_one({"source_id": source_id})
+    await db["collected_data"].delete_one({"source": "Hacker News", "source_id": source_id})
     return result.deleted_count == 1
 
 
 async def get_all_collected_data(limit: int = 100) -> list[dict[str, Any]]:
     """Fetch stored merged data from the collected_data collection."""
-    cursor = _collected_data.find({}, {"_id": 0}).sort("collected_at", -1).limit(limit)
+    cursor = (
+        _get_database()["collected_data"]
+        .find({}, {"_id": 0})
+        .sort("collected_at", -1)
+        .limit(limit)
+    )
     return await cursor.to_list(length=limit)
