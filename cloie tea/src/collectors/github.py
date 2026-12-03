@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import httpx
 
 from src.config.config import GITHUB_TOKEN
+from src.db import upsert_github_repositories
 
 
 # =====================================
@@ -60,7 +61,7 @@ async def fetch_readme(client, full_name):
 # COLLECT TOP GITHUB REPOSITORIES
 # =====================================
 
-async def collect_github_repos(limit: int = TOP_N):
+async def collect_github_repos(limit: int = TOP_N, save_to_db: bool = True):
 
     date = (
         datetime.now(timezone.utc)
@@ -154,7 +155,9 @@ async def collect_github_repos(limit: int = TOP_N):
 
     print(f"\nSelected top {len(filtered_repos)} repositories")
 
-  
+    if save_to_db and filtered_repos:
+        await upsert_github_repositories(filtered_repos)
+
     return filtered_repos
 
 

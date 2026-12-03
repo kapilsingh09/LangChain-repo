@@ -80,10 +80,14 @@ async def collect_techcrunch(limit: int = TC_TOP_N) -> list[dict]:
         return articles
 
 
-# Jupyter cell test run
-tc_data = await collect_techcrunch()
-for i, item in enumerate(tc_data, 1):
-    print(f"\n#{i} TITLE: {item['title']}")
-    print("URL:", item["url"])
-    print("PREVIEW:", item["article_text"][:300].replace("\n", " "))
-    print("-" * 60)
+async def main():
+    tc_data = await collect_techcrunch()
+    for i, item in enumerate(tc_data, 1):
+        print(f"\n#{i} TITLE: {item['title']}")
+        print("URL:", item["url"])
+        print("PREVIEW:", item["article_text"][:300].replace("\n", " "))
+        print("-" * 60)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

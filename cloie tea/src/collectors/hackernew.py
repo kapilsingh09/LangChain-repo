@@ -5,6 +5,8 @@ import httpx
 import trafilatura
 import fitz  # PyMuPDF
 
+from src.db import upsert_hackernews_stories
+
 
 BASE_URL = "https://hacker-news.firebaseio.com/v0"
 
@@ -68,7 +70,7 @@ async def fetch_article(client, url):
 # COLLECT TOP HACKER NEWS STORIES
 # =====================================
 
-async def collect_hackernews(limit: int = TOP_N):
+async def collect_hackernews(limit: int = TOP_N, save_to_db: bool = True):
     async with httpx.AsyncClient(
         timeout=20,
         headers={"User-Agent": "TrendDiscoveryAgent/1.0"}
@@ -144,6 +146,9 @@ async def collect_hackernews(limit: int = TOP_N):
         stories_list = [item for item in results if item][:limit]
 
         print(f"Final stories: {len(stories_list)}")
+
+        if save_to_db and stories_list:
+            await upsert_hackernews_stories(stories_list)
 
         return stories_list
 
