@@ -1,16 +1,34 @@
 # ===== File: collector.py =====
-"""Calls every collector and saves all the data into ONE txt file."""
+"""Calls every collector and saves all the data into txt and json files."""
 
 import asyncio
+import json
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from collectors import github_repos, hackernews, hf, lobsters, rss_feeds
 from common import log, setup_logging
 from config import CONFIG
 
 # Where the combined data is saved
-OUTPUT_FILE = Path(CONFIG["output"]["folder"]) / "collected_data.txt"
+
+OUTPUT_DIR = Path(__file__).parent / "output"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _next_available_path(base_path: Path) -> Path:
+    """Return base_path if free, otherwise <stem>_1<ext>, <stem>_2<ext>, ..."""
+    candidate = base_path
+    count = 0
+    while candidate.exists():
+        count += 1
+        candidate = base_path.with_name(f"{base_path.stem}_{count}{base_path.suffix}")
+    return candidate
+
+
+OUTPUT_FILE = _next_available_path(OUTPUT_DIR / "collected_data.txt")
+OUTPUT_JSON_FILE = _next_available_path(OUTPUT_DIR / "collected_data.json")
 
 # source name in config.py -> collector function
 COLLECTORS = {
@@ -54,28 +72,29 @@ async def collect_all() -> list[dict]:
 # ---------------------------------------------------------------
 
 def format_item(number: int, item: dict) -> str:
-    topics = ", ".join(item["topics"]) if item["topics"] else "-"
-    metrics = ", ".join(f"{k}={v}" for k, v in item["metrics"].items()) or "-"
+    topics = ", ".join(item["topics"]) if item.get("topics") else "-"
+    metrics_dict = item.get("metrics") or {}
+    metrics = ", ".join(f"{k}={v}" for k, v in metrics_dict.items()) or "-"
 
     return (
         f"{'=' * 70}\n"
         f"#{number} [{item['source']}] {item['title']}\n"
         f"URL       : {item['url']}\n"
-        f"Published : {item['published_at'] or '-'}\n"
-        f"Score     : {item['score']}\n"
+        f"Published : {item.get('published_at') or '-'}\n"
+        f"Score     : {item.get('score', 0)}\n"
         f"Metrics   : {metrics}\n"
         f"Topics    : {topics}\n"
         f"{'-' * 70}\n"
-        f"{item['content']}\n"
+        f"{item.get('content', '')}\n"
     )
 
 
 # ---------------------------------------------------------------
-# 3. Save everything in one txt file
+# 3. Save everything in one txt file and one json file
 # ---------------------------------------------------------------
 
-def save_to_txt(items: list[dict]) -> Path:
-    OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+def save_to_txt(items: list[dict], output_path: Path = OUTPUT_FILE) -> Path:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     header = (
         f"COLLECTED DATA - {datetime.now(timezone.utc).isoformat()}\n"
@@ -83,19 +102,48 @@ def save_to_txt(items: list[dict]) -> Path:
     )
     body = "\n".join(format_item(n, item) for n, item in enumerate(items, start=1))
 
-    OUTPUT_FILE.write_text(header + body, encoding="utf-8")
-    return OUTPUT_FILE
+    output_path.write_text(header + body, encoding="utf-8")
+    return output_path
+
+
+def _json_default(value: Any) -> str:
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return str(value)
+
+
+def save_to_json(items: list[dict], output_path: Path = OUTPUT_JSON_FILE) -> Path:
+    """Save collected items as structured JSON for downstream LangGraph nodes."""
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    payload = {
+        "collected_at": datetime.now(timezone.utc).isoformat(),
+        "total": len(items),
+        "items": items,
+    }
+    output_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False, default=_json_default),
+        encoding="utf-8",
+    )
+    return output_path
 
 
 # ---------------------------------------------------------------
 # MAIN
 # ---------------------------------------------------------------
 
-async def main() -> list[dict]:
+async def main(save_txt: bool = True, save_json: bool = True) -> list[dict]:
     setup_logging()
     items = await collect_all()
-    path = save_to_txt(items)
-    log.info(f"\nSaved {len(items)} items to {path}")
+
+    if save_txt:
+        txt_path = save_to_txt(items)
+        log.info(f"Saved {len(items)} items to {txt_path}")
+
+    if save_json:
+        json_path = save_to_json(items)
+        log.info(f"Saved {len(items)} items to {json_path}")
+
     return items
 
 

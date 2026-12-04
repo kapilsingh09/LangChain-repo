@@ -44,6 +44,19 @@ def _load_env_file() -> None:
 _load_env_file()
 
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+GROQ_API_KEY = (
+    os.getenv("GROQ_API_KEY") or os.getenv("API_KEY_GROQ", "")
+).strip()
+GOOGLE_API_KEY_2 = (
+    os.getenv("GOOGLE_API_KEY_2")
+    or os.getenv("GOOGLE_API_KEY2")
+    or os.getenv("google_api_key2", "")
+).strip()
+GOOGLE_API_KEY = (
+    os.getenv("GOOGLE_API_KEY")
+    or os.getenv("GEMINI_API_KEY")
+    or os.getenv("GEMNI_API_KEY", "")
+).strip()
 
 CONFIG = {
     # ---------- network behaviour shared by every collector ----------
