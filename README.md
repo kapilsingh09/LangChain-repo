@@ -1,187 +1,193 @@
-# LangGraph & LLM Projects Workspace
+# LangGraph and LLM Projects Workspace
 
-This repository is a collection of experiments, tutorials, demos, and mini-projects built around LangChain, LangGraph, Retrieval-Augmented Generation (RAG), multi-agent systems, and AI-powered applications.
+This repository is a collection of LangChain, LangGraph, RAG, multi-agent,
+chatbot, research, and AI application projects. It contains learning notebooks,
+small experiments, browser extensions, FastAPI services, and full-stack demos.
 
-It covers a range of implementations, from notebook-based learning experiments to end-to-end AI application prototypes.
+## Highlights
 
-## Workspace Highlights
+- LangGraph agent orchestration and stateful workflows
+- Multi-agent research and task-routing systems
+- Corrective, self-reflective, graph-based, and document RAG
+- YouTube transcript retrieval and question answering
+- FastAPI backends and React or JavaScript frontends
+- Hugging Face embeddings, FAISS, pgvector, and Supabase
+- Google Gemini, Groq, OpenAI, Anthropic, and Hugging Face integrations
+- Jupyter notebooks covering LangChain, LangGraph, embeddings, retrieval,
+  memory, interrupts, and LLM output handling
 
-- Hands-on notebooks for learning LangChain, LangGraph, embeddings, and retrieval techniques
-- Runnable examples of autonomous agents and multi-agent research workflows
-- RAG experiments ranging from basic document retrieval to corrective and graph-enhanced approaches
-- Full-stack AI prototypes with Python backends and modern frontend applications
-
-## Overview
-
-The projects in this workspace explore:
-
-- LangGraph agent orchestration and workflow design
-- Multi-agent collaboration and coordination patterns
-- Retrieval-Augmented Generation (RAG) architectures
-- YouTube and document-based question-answering systems
-- AI-powered research and report generation
-- FastAPI backend development and frontend integrations
-- Notebook-based experimentation and tutorials
-- LLM-powered tools and autonomous agents
-
-## Project Structure
+## Project structure
 
 ```text
 LangChain-repo/
-├── MA-chatbot/                # Multi-agent chatbot project
-├── MultiagentLG/              # Deep research and multi-agent research API
-├── RAG-YT-EXT/                # YouTube RAG Chrome extension
-├── corrective-rag/            # Corrective RAG experiments
-├── document-copilot/          # Document-based AI assistant
-├── documents/                 # Shared and supporting documents
-├── graph+rag_ad/              # Graph + RAG experiments
-├── langchain/                 # LangChain tutorials and projects
-├── langgraph/                 # LangGraph tutorials and examples
-├── langgraph_ragchatbot_yt/   # LangGraph-based YouTube chatbot
-├── self-rag/                  # Self-RAG experiments
-├── stitch-export/             # Stitch-based design exports and assets
-├── web-app/                   # Web application experiments
-├── yt-info-extracter/         # YouTube information extraction utilities
-├── one.ipynb                  # Notebook experiments
-├── test.py                    # Testing and experimentation scripts
-├── .gitignore                 # Git ignore configuration
-├── README.md                  # Workspace documentation
-└── .vscode/                   # VS Code settings
+├── MA-chatbot/                 # Multi-agent conversational and research chatbot
+├── MultiagentLG/               # Deep research API with parallel LangGraph agents
+├── RAG-YT-EXT/                 # YouTube RAG Chrome extension
+├── cloie tea/                  # Trend collection and MongoDB/API project
+├── corrective-rag/             # Corrective RAG notebooks and experiments
+├── document-copilot/           # Document retrieval assistant with Supabase
+├── documents/                  # Shared reference documents
+├── freshstart cloie tea/       # Multi-source daily tech and AI digest pipeline
+├── graph+rag_ad/               # Graph and retrieval experiments
+├── langchain/                  # LangChain chains, tools, loaders, retrievers, and projects
+├── langgraph/                  # LangGraph tutorials and notebook examples
+├── langgraph_ragchatbot_yt/    # LangGraph YouTube RAG Chrome extension
+├── self-rag/                   # Self-RAG notebook experiments
+├── stitch-export/              # Exported UI and asset examples
+├── web-app/                    # Small JavaScript web application
+├── yt-info-extracter/          # YouTube transcript research and chat application
+├── one.ipynb                   # General notebook experiments
+└── README.md
 ```
 
-## Notable Projects
+## Notable projects
 
-### 1. MultiagentLG
+### Freshstart Cloie Tea
 
-A LangGraph-based deep research system that uses multiple AI agents to break down complex queries, gather information, evaluate findings, and generate structured research reports.
+[freshstart cloie tea/](freshstart%20cloie%20tea/)
+collects technology and AI news from Hugging Face, Lobsters, Hacker News,
+GitHub, and RSS feeds. It normalizes the items, cleans and extracts text,
+summarizes each item through LangGraph, and generates a daily trend digest.
+Run `python merger.py` to collect data, then open `workflow_v1.ipynb` to
+generate the final digest.
 
-### 2. MA-chatbot
+See [freshstart cloie tea/README.md](freshstart%20cloie%20tea/README.md).
 
-A multi-agent conversational application focused on agent orchestration, task coordination, and chatbot interaction workflows.
+### Cloie Tea
 
-### 3. RAG-YT-EXT
+[cloie tea/](cloie%20tea/) is a FastAPI trend workflow for collecting GitHub
+repositories, storing them in MongoDB, and generating digest summaries.
 
-A YouTube-focused AI research assistant that uses video transcripts and retrieval-based techniques to answer questions about YouTube content.
+See [cloie tea/README.md](cloie%20tea/README.md).
 
-### 4. document-copilot
+### MultiagentLG
 
-A document-driven AI assistant designed to process, understand, and answer questions from uploaded documents.
+[MultiagentLG/](MultiagentLG/) is a FastAPI deep-research system with a LangGraph
+pipeline for planning, parallel web research, collection, quality critique,
+report writing, optional diagram generation, and Markdown file output.
 
-### 5. langgraph
+See [MultiagentLG/README.md](MultiagentLG/README.md).
 
-A learning-focused directory containing LangGraph tutorials, notebooks, graph architectures, and practical examples.
+### MA-chatbot
 
-### 6. langchain
+[MA-chatbot/](MA-chatbot/) is a production-oriented multi-agent chatbot that
+routes queries among general chat, deep research, RAG, tool-calling, memory,
+and verification agents.
 
-A collection of LangChain-related experiments covering chains, tools, memory, retrieval, and LLM integrations.
+See [MA-chatbot/README.md](MA-chatbot/README.md).
 
-### 7. graph+rag_ad and self-rag
+### YouTube RAG projects
 
-Experimental implementations exploring graph-based retrieval, adaptive retrieval strategies, and self-reflective RAG architectures.
+- [RAG-YT-EXT/](RAG-YT-EXT/) provides a YouTube RAG Chrome extension and FastAPI
+  backend.
+- [langgraph_ragchatbot_yt/](langgraph_ragchatbot_yt/) implements a production-style
+  Manifest V3 extension with LangGraph routing, transcript ingestion, and FAISS.
+- [yt-info-extracter/](yt-info-extracter/) is a local YouTube research app with
+  transcripts, retrieval, routing, SQLite chat history, exports, and optional web
+  search.
 
-### 8. corrective-rag
+### Document Copilot
 
-Experiments with Corrective RAG (CRAG), focusing on retrieval evaluation and improving answer quality through corrective retrieval strategies.
+[document-copilot/](document-copilot/) is a full-stack document question-answering
+application with a FastAPI backend, React frontend, Supabase Postgres, pgvector,
+Postgres full-text search, and OpenAI.
 
-### 9. Embedding experiments
+See [document-copilot/README.md](document-copilot/README.md).
 
-The root-level `one.ipynb` and `graph+rag_ad/main_one.ipynb` notebooks demonstrate local embedding setup with `BAAI/bge-small-en-v1.5` through `sentence-transformers`.
+### RAG and LangGraph experiments
 
-## Tech Stack
+- [corrective-rag/](corrective-rag/) explores retrieval evaluation and corrective
+  retrieval notebooks.
+- [self-rag/](self-rag/) explores self-reflective retrieval and generation steps.
+- [graph+rag_ad/](graph+rag_ad/) combines graph and RAG experimentation.
+- [langgraph/](langgraph/) contains LangGraph tutorials, persistence, interrupts,
+  memory, chatbots, and HITL notebooks.
+- [langchain/](langchain/) contains chains, prompts, loaders, splitters,
+  retrievers, output parsers, vector stores, and runnable examples.
 
-The workspace primarily uses the following technologies:
+## Technology stack
 
-- **Programming:** Python, JavaScript
-- **LLM Frameworks:** LangChain, LangGraph
-- **Backend:** FastAPI
-- **AI Architectures:** RAG, Agentic RAG, Multi-Agent Systems
-- **Vector Search:** FAISS and other vector store integrations
-- **Embeddings:** Hugging Face embedding models and API-based embedding models
-- **LLM Providers:** OpenAI, Google Gemini, Groq, Hugging Face
-- **Frontend:** JavaScript, React
-- **Development:** Jupyter Notebook, VS Code, Git
+- **Languages:** Python and JavaScript/TypeScript
+- **AI frameworks:** LangChain and LangGraph
+- **Backend:** FastAPI, Uvicorn, and Pydantic
+- **Frontend:** React, Vite, Chrome Extension APIs, HTML, and JavaScript
+- **RAG:** FAISS, Supabase pgvector, ChromaDB, document chunking, reranking,
+  and hybrid retrieval
+- **LLM providers:** Google Gemini, Groq, OpenAI, Anthropic, and Hugging Face
+- **Search:** Tavily and YouTube transcript APIs
+- **Databases:** MongoDB, SQLite, and Supabase/PostgreSQL
+- **Development:** Jupyter Notebook, VS Code, Docker, uv, pip, and Node.js
 
-## Getting Started
+## Getting started
 
-Follow these steps to run an individual project:
+Each project has separate dependencies and configuration. Start with the README
+inside the project you want to run.
 
-### 1. Clone the repository
-
-```bash
+```powershell
 git clone https://github.com/kapilsingh09/LangChain-repo.git
 cd LangChain-repo
 ```
 
-### 2. Navigate to the desired project
+For a Python project:
 
-```bash
-cd MultiagentLG
-```
-
-### 3. Create a virtual environment
-
-```bash
+```powershell
 python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-### 4. Activate the environment
+Projects that use `pyproject.toml` or `uv.lock` may instead use:
 
-```bash
-# Windows
-.venv\Scripts\activate
-
-# Linux/macOS
-source .venv/bin/activate
+```powershell
+pip install -e .
+# or
+uv sync
 ```
 
-### 5. Install dependencies
+For notebook projects:
 
-```bash
-pip install -r requirements.txt
+```powershell
+python -m pip install jupyter
+jupyter notebook
 ```
 
-For the notebook-based experiments, install Jupyter and the embedding dependencies:
-
-```bash
-pip install jupyter sentence-transformers
-```
-
-### 6. Configure environment variables
-
-Create a `.env` file and add the API keys required by the selected project.
+Create project-local `.env` files and keep secrets out of Git. Common variables
+include:
 
 ```env
-GROQ_API_KEY=your_api_key
-GOOGLE_API_KEY=your_api_key
-TAVILY_API_KEY=your_api_key
+GROQ_API_KEY=your_groq_api_key
+GOOGLE_API_KEY=your_google_api_key
+OPENAI_API_KEY=your_openai_api_key
+TAVILY_API_KEY=your_tavily_api_key
 HF_TOKEN=your_hugging_face_token
+GITHUB_TOKEN=your_github_token
+MONGODB_URI=mongodb://localhost:27017
 ```
 
-Refer to the individual project's README for its specific dependencies and configuration requirements.
+Only add variables required by the selected project.
 
-### 7. Run a notebook
+## Choosing a project
 
-```bash
-jupyter notebook one.ipynb
-```
+- **Learn LangChain or LangGraph:** `langchain/` and `langgraph/`
+- **Run a multi-agent system:** `MA-chatbot/` or `MultiagentLG/`
+- **Explore RAG:** `corrective-rag/`, `self-rag/`, `RAG-YT-EXT/`, or
+  `document-copilot/`
+- **Chat with YouTube videos:** `yt-info-extracter/`,
+  `langgraph_ragchatbot_yt/`, or `RAG-YT-EXT/`
+- **Generate technology trend digests:** `freshstart cloie tea/` or
+  `cloie tea/`
+- **Build with a React frontend:** `document-copilot/` or project directories
+  under `MA-chatbot/` and `MultiagentLG/`
 
-The Hugging Face token is optional for public models, but setting `HF_TOKEN` can increase download rate limits.
+## Repository guidance
 
-## Recommended Workflow
-
-- **Learning LangChain and LangGraph:** Explore the `langchain/` and `langgraph/` directories.
-- **Building agentic systems:** Explore `MultiagentLG/` and `MA-chatbot/`.
-- **Exploring RAG architectures:** Explore `RAG-YT-EXT/`, `document-copilot/`, `corrective-rag/`, and `self-rag/`.
-- **Experimenting with advanced retrieval:** Explore `graph+rag_ad/`.
-- **Building AI-powered applications:** Explore `web-app/` and individual project frontend directories.
-
-## Project Guidelines
-
-- Each project may have its own dependencies and environment configuration.
-- Check the individual README before running a project.
-- Keep API keys and credentials inside environment variables.
-- Some directories contain experiments and learning implementations rather than complete applications.
-- The workspace is continuously evolving as new experiments and implementations are added.
+- Project dependencies and setup instructions are maintained in each subproject.
+- Notebook and sample data folders may contain experimental or incomplete work.
+- API keys, databases, downloaded datasets, and generated artifacts should stay
+  local unless explicitly intended for sharing.
+- Public APIs and model providers may apply rate limits or change behavior.
+- Individual projects may have dependencies and licenses independent of the
+  rest of the workspace.
 
 ## Maintainer
 
@@ -189,4 +195,6 @@ The Hugging Face token is optional for public models, but setting `HF_TOKEN` can
 
 ## License
 
-This workspace does not currently have a single root-level license governing all projects. Individual subprojects may have their own licensing terms. Check the relevant project directory before using or redistributing its contents.
+This workspace does not currently have a single root-level license governing all
+projects. Check the relevant project directory before using or redistributing
+its contents.
