@@ -5,7 +5,7 @@ import asyncio
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 from collectors import github_repos, hackernews, hf, lobsters, rss_feeds
 from common import TrendItem, log, setup_logging
@@ -45,25 +45,60 @@ COLLECTORS = {
 # 1. Call every enabled collector
 # ---------------------------------------------------------------
 
-async def collect_all() -> list[TrendItem]:
+async def collect_all(
+    progress_callback: Callable[[str, bool], Awaitable[None]] | None = None,
+) -> list[TrendItem]:
     """Run all enabled collectors at the same time; a failed one is skipped."""
     enabled = {
         name: fn for name, fn in COLLECTORS.items()
         if CONFIG["sources"].get(name, {}).get("enabled", False)
     }
+    labels = {
+        "hf_papers": "research papers",
+        "hf_models": "Hugging Face models",
+        "lobsters": "Lobsters stories",
+        "github": "GitHub repositories",
+        "hackernews": "Hacker News posts",
+        "rss": "RSS feeds",
+    }
+    total = len(enabled)
+    completed = 0
+    progress_lock = asyncio.Lock()
 
-    results = await asyncio.gather(
-        *(fn(CONFIG["sources"][name]) for name, fn in enabled.items()),
-        return_exceptions=True,
-    )
-
-    items: list[TrendItem] = []
-    for name, res in zip(enabled, results):
-        if isinstance(res, Exception):
-            log.warning(f"[{name}] FAILED: {res!r}")
+    async def collect_one(name: str, collector: Callable) -> list[TrendItem]:
+        label = labels.get(name, name)
+        if progress_callback:
+            await progress_callback(f"Collecting {label}...", False)
+        try:
+            items = await collector(CONFIG["sources"][name])
+        except Exception as error:
+            log.warning(f"[{name}] FAILED: {error!r}")
+            items = []
+            message = f"Collector failed for {label}"
         else:
-            log.info(f"[{name}] collected {len(res)} items")
-            items.extend(res)
+            log.info(f"[{name}] collected {len(items)} items")
+            message = f"Collected {len(items)} items from {label}"
+
+        nonlocal completed
+        async with progress_lock:
+            completed += 1
+            completed_count = completed
+        if progress_callback:
+            await progress_callback(
+                f"{message} ({completed_count}/{total} collectors complete)",
+                True,
+            )
+        return items
+
+    collected = await asyncio.gather(
+        *(collect_one(name, collector) for name, collector in enabled.items())
+    )
+    if progress_callback:
+        await progress_callback("Merging collected data...", False)
+
+    items = [item for source_items in collected for item in source_items]
+    if progress_callback:
+        await progress_callback(f"Merged {len(items)} collected items.", True)
     return items
 
 

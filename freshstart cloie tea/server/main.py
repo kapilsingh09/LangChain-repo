@@ -26,10 +26,31 @@ async def _digest_events() -> AsyncIterator[str]:
         items = await collect_all()
         yield _event("status", f"Collected {len(items)} items; generating digest")
 
-        result = await asyncio.to_thread(run_digest, items)
+        loop = asyncio.get_running_loop()
+        digest_chunks: asyncio.Queue[str | None] = asyncio.Queue()
+
+        def on_digest_chunk(chunk: str) -> None:
+            loop.call_soon_threadsafe(digest_chunks.put_nowait, chunk)
+
+        def generate_digest() -> dict[str, Any]:
+            try:
+                return run_digest(items, on_digest_chunk=on_digest_chunk)
+            finally:
+                loop.call_soon_threadsafe(digest_chunks.put_nowait, None)
+
+        generation = asyncio.create_task(asyncio.to_thread(generate_digest))
+        streamed_digest = False
+        while True:
+            chunk = await digest_chunks.get()
+            if chunk is None:
+                break
+            streamed_digest = True
+            yield _event("digest", chunk)
+
+        result = await generation
         digest = result.get("final_digest", "No digest was generated.")
-        for offset in range(0, len(digest), 512):
-            yield _event("digest", digest[offset : offset + 512])
+        if digest and not streamed_digest:
+            yield _event("digest", digest)
 
         yield _event(
             "done",

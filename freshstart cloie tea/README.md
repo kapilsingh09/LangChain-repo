@@ -37,6 +37,14 @@ freshstart cloie tea/
 ├── common.py            # HTTP retries, text extraction, cleaning, and item schema
 ├── config.py            # Environment variables and pipeline configuration
 ├── merger.py            # Runs all enabled collectors and writes collection files
+├── workflow/             # Modular LangGraph digest workflow
+│   ├── digest.py         # Public run_digest entry point
+│   ├── graph.py          # Graph construction and model configuration
+│   ├── nodes.py          # Preprocessing, cleaning, and digest nodes
+│   ├── prompts.py        # LLM prompts
+│   ├── state.py          # Shared graph state types
+│   ├── storage.py        # Generated digest persistence
+│   └── text.py           # LLM response text extraction
 ├── workflow_v1.ipynb     # Main LangGraph collection preprocessing and digest workflow
 └── workflow.ipynb        # Smaller/scaffold notebook
 ```
@@ -51,7 +59,7 @@ cd "C:\Users\karan\Desktop\langgraph\freshstart cloie tea"
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 
-python -m pip install httpx trafilatura pymupdf feedparser langchain-core langchain-google-genai langchain-groq langgraph ipykernel
+python -m pip install httpx trafilatura pymupdf feedparser langchain-core langchain-google-genai langchain-groq langgraph ipykernel fastmcp
 ```
 
 Create a `.env` file in this directory:
@@ -110,6 +118,60 @@ example, `curl -N http://127.0.0.1:8000/today-digest`). The endpoint runs the
 configured collectors, applies the notebook preprocessing and LangGraph
 workflow, and sends status, digest, completion, or error events as
 `text/event-stream`. Digest text is sent in JSON-encoded `digest` event chunks.
+
+### 4. Run the MCP server
+
+The FastMCP server exposes `generate_daily_digest` and uses the same collectors
+and digest workflow. It uses STDIO transport, so MCP clients start the process
+on demand:
+
+```powershell
+python mcp_server.py
+```
+
+For Claude Desktop, add an entry like this to
+`%APPDATA%\Claude\claude_desktop_config.json`, replacing the paths if your
+project or Python environment is elsewhere:
+
+```json
+{
+  "mcpServers": {
+    "cloie-tea-digest": {
+      "command": "C:\\Users\\karan\\Desktop\\langgraph\\.langgraph\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\karan\\Desktop\\langgraph\\freshstart cloie tea\\mcp_server.py"
+      ]
+    }
+  }
+}
+```
+
+Restart Claude Desktop, then ask it to use `generate_daily_digest`. For an MCP
+client test that prints progress notifications and the tool result:
+
+```python
+import asyncio
+from pathlib import Path
+from fastmcp import Client
+
+async def show_progress(progress, total, message):
+    print(f"{progress}/{total}: {message}" if total else f"{progress}: {message}")
+
+async def main():
+    client = Client(Path("mcp_server.py"), progress_handler=show_progress)
+    async with client:
+        print([tool.name for tool in await client.list_tools()])
+        result = await client.call_tool("generate_daily_digest", {})
+        print(result.data)
+
+asyncio.run(main())
+```
+
+Progress is indeterminate overall because the number of items remaining after
+collection and preprocessing is data-dependent. Messages include collector
+completion totals and processed-item details where available. MCP clients must
+send a progress token and support progress notifications to display these
+updates; client UI behavior varies.
 
 The main workflow uses:
 
