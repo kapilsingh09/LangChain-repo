@@ -7,9 +7,11 @@ import logging
 import re
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from typing import Any
 
 import httpx
 import trafilatura
+from pydantic import BaseModel, Field
 
 from config import CONFIG
 
@@ -123,10 +125,19 @@ async def extract_article(client: httpx.AsyncClient, url: str, max_chars: int | 
 # One standard item shape for every source
 # ---------------------------------------------------------------
 
-def to_iso(value) -> str:
-    """Normalise unix timestamps, RFC-822 and ISO dates to one UTC ISO string ('' if unknown)."""
+class TrendItem(BaseModel):
+    title: str
+    url: str | None = None
+    source: str
+    description: str | None = None
+    published_at: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+def to_iso(value) -> str | None:
+    """Normalise unix timestamps, RFC-822 and ISO dates to one UTC ISO string."""
     if not value:
-        return ""
+        return None
     try:
         if isinstance(value, (int, float)):
             dt = datetime.fromtimestamp(value, tz=timezone.utc)
@@ -140,23 +151,26 @@ def to_iso(value) -> str:
             dt = dt.replace(tzinfo=timezone.utc)
         return dt.astimezone(timezone.utc).isoformat()
     except Exception:
-        return ""
+        return None
 
 
-def make_item(*, source: str, title: str, url: str, content: str,
-              source_id: str = "", score: float = 0, metrics: dict | None = None,
-              topics: list | None = None, published_at="", description: str = "") -> dict:
+def make_item(*, source: str, title: str, url: str | None, content: str | None,
+              source_id: str = "", score: float | None = None, metrics: dict | None = None,
+              topics: list | None = None, published_at="", description: str | None = None) -> TrendItem:
     """Every collector returns items in exactly this shape."""
-    return {
-        "source": source,
-        "source_id": source_id or url,
-        "title": (title or "").strip(),
-        "url": url,
-        "score": score,
-        "metrics": metrics or {},
-        "topics": topics or [],
-        "published_at": to_iso(published_at),
-        "collected_at": datetime.now(timezone.utc).isoformat(),
-        "description": strip_html(description, 300),
-        "content": content,
-    }
+    return TrendItem(
+        source=source,
+        title=(title or "").strip(),
+        url=url,
+        description=strip_html(description, 300) or None,
+        published_at=to_iso(published_at),
+        metadata={
+            **(metrics or {}),
+            "source_id": source_id or None,
+            "score": score,
+            "metrics": metrics or {},
+            "topics": topics or [],
+            "collected_at": datetime.now(timezone.utc).isoformat(),
+            "content": content or None,
+        },
+    )

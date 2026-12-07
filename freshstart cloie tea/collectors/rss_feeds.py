@@ -6,11 +6,11 @@ import asyncio
 
 import feedparser
 
-from common import (RT, extract_article, get, log, make_client, make_item,
-                    strip_html)
+from common import (RT, TrendItem, extract_article, get, log, make_client,
+                    make_item, strip_html)
 
 
-async def _build_item(client, name: str, feed_cfg: dict, entry) -> dict | None:
+async def _build_item(client, name: str, feed_cfg: dict, entry) -> TrendItem | None:
     """Turn one RSS entry into a standard item (full article if enabled, else summary)."""
     url = entry.get("link", "")
     if not url:
@@ -21,24 +21,24 @@ async def _build_item(client, name: str, feed_cfg: dict, entry) -> dict | None:
     text = None
     if feed_cfg["fetch_full_text"]:
         text = await extract_article(client, url)
-    text = text or (summary if len(summary) > 100 else None)  # fall back to RSS summary
+    text = text or summary or None
     if not text:
         return None
 
     tags = [t.get("term", "") for t in entry.get("tags", []) if t.get("term")]
     return make_item(
         source=feed_cfg["label"],
-        source_id=str(entry.get("id", url)),
+        source_id=str(entry.get("id") or url),
         title=entry.get("title", ""),
         url=url,
         topics=tags,
-        published_at=entry.get("published", ""),
+        published_at=entry.get("published") or entry.get("updated"),
         description=summary,
         content=text,
     )
 
 
-async def _collect_one_feed(client, name: str, feed_cfg: dict) -> list[dict]:
+async def _collect_one_feed(client, name: str, feed_cfg: dict) -> list[TrendItem]:
     resp = await get(client, feed_cfg["url"])
     feed = await asyncio.to_thread(feedparser.parse, resp.text)
 
@@ -48,9 +48,9 @@ async def _collect_one_feed(client, name: str, feed_cfg: dict) -> list[dict]:
     return [i for i in results if i][: feed_cfg["limit"]]
 
 
-async def collect(cfg: dict) -> list[dict]:
+async def collect(cfg: dict) -> list[TrendItem]:
     feeds = {n: f for n, f in cfg["feeds"].items() if f.get("enabled", True)}
-    items: list[dict] = []
+    items: list[TrendItem] = []
 
     async with make_client() as client:
         results = await asyncio.gather(

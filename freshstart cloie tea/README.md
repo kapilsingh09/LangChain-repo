@@ -13,9 +13,9 @@ with an LLM, and combines the summaries into a readable digest.
    - Hacker News
    - GitHub repositories created during the configured period
    - Ars Technica, TechCrunch, The Hacker News, OpenAI, Google AI, and The Verge AI RSS feeds
-2. Normalizes every source into the same item structure:
-   `source`, `title`, `url`, `score`, `metrics`, `topics`, `published_at`,
-   `description`, and `content`.
+2. Normalizes every source into a `TrendItem` with `title`, `url`, `source`,
+   `description`, `published_at`, and `metadata`. Source-specific fields such
+   as score, metrics, topics, and extracted content are preserved in metadata.
 3. Downloads article text when available and cleans HTML, Markdown, dates,
    whitespace, and oversized content.
 4. Sends items through a LangGraph fan-out workflow. Each item is cleaned and
@@ -96,6 +96,20 @@ Open `workflow_v1.ipynb` in Jupyter or VS Code and run all cells.
 The notebook loads `output/collected_data.json`, preprocesses items, fans out
 the summaries through LangGraph, combines them, prints the digest, and saves
 it to `output/final_digest.txt`.
+
+### 3. Serve a streamed digest
+
+From the project directory, start the FastAPI server:
+
+```powershell
+uvicorn server.main:app --reload
+```
+
+Request `http://127.0.0.1:8000/today-digest` with an SSE-capable client (for
+example, `curl -N http://127.0.0.1:8000/today-digest`). The endpoint runs the
+configured collectors, applies the notebook preprocessing and LangGraph
+workflow, and sends status, digest, completion, or error events as
+`text/event-stream`. Digest text is sent in JSON-encoded `digest` event chunks.
 
 The main workflow uses:
 

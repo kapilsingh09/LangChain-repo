@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from collectors import github_repos, hackernews, hf, lobsters, rss_feeds
-from common import log, setup_logging
+from common import TrendItem, log, setup_logging
 from config import CONFIG
 
 # Where the combined data is saved
@@ -45,7 +45,7 @@ COLLECTORS = {
 # 1. Call every enabled collector
 # ---------------------------------------------------------------
 
-async def collect_all() -> list[dict]:
+async def collect_all() -> list[TrendItem]:
     """Run all enabled collectors at the same time; a failed one is skipped."""
     enabled = {
         name: fn for name, fn in COLLECTORS.items()
@@ -57,7 +57,7 @@ async def collect_all() -> list[dict]:
         return_exceptions=True,
     )
 
-    items: list[dict] = []
+    items: list[TrendItem] = []
     for name, res in zip(enabled, results):
         if isinstance(res, Exception):
             log.warning(f"[{name}] FAILED: {res!r}")
@@ -71,21 +71,23 @@ async def collect_all() -> list[dict]:
 # 2. Turn one item into readable text
 # ---------------------------------------------------------------
 
-def format_item(number: int, item: dict) -> str:
-    topics = ", ".join(item["topics"]) if item.get("topics") else "-"
-    metrics_dict = item.get("metrics") or {}
-    metrics = ", ".join(f"{k}={v}" for k, v in metrics_dict.items()) or "-"
+def format_item(number: int, item: TrendItem) -> str:
+    metrics = ", ".join(
+        f"{key}={value}" for key, value in (item.metadata.get("metrics") or {}).items()
+    ) or "-"
+    topics = ", ".join(item.metadata.get("topics") or []) or "-"
 
     return (
         f"{'=' * 70}\n"
-        f"#{number} [{item['source']}] {item['title']}\n"
-        f"URL       : {item['url']}\n"
-        f"Published : {item.get('published_at') or '-'}\n"
-        f"Score     : {item.get('score', 0)}\n"
+        f"SOURCE: {item.source}\n"
+        f"#{number} {item.title}\n"
+        f"URL       : {item.url or '-'}\n"
+        f"Published : {item.published_at or '-'}\n"
+        f"Score     : {item.metadata.get('score') if item.metadata.get('score') is not None else '-'}\n"
         f"Metrics   : {metrics}\n"
         f"Topics    : {topics}\n"
         f"{'-' * 70}\n"
-        f"{item.get('content', '')}\n"
+        f"{item.metadata.get('content') or ''}\n"
     )
 
 
@@ -93,7 +95,7 @@ def format_item(number: int, item: dict) -> str:
 # 3. Save everything in one txt file and one json file
 # ---------------------------------------------------------------
 
-def save_to_txt(items: list[dict], output_path: Path = OUTPUT_FILE) -> Path:
+def save_to_txt(items: list[TrendItem], output_path: Path = OUTPUT_FILE) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     header = (
@@ -112,14 +114,14 @@ def _json_default(value: Any) -> str:
     return str(value)
 
 
-def save_to_json(items: list[dict], output_path: Path = OUTPUT_JSON_FILE) -> Path:
+def save_to_json(items: list[TrendItem], output_path: Path = OUTPUT_JSON_FILE) -> Path:
     """Save collected items as structured JSON for downstream LangGraph nodes."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     payload = {
         "collected_at": datetime.now(timezone.utc).isoformat(),
         "total": len(items),
-        "items": items,
+        "items": [item.model_dump(mode="json") for item in items],
     }
     output_path.write_text(
         json.dumps(payload, indent=2, ensure_ascii=False, default=_json_default),
@@ -132,7 +134,7 @@ def save_to_json(items: list[dict], output_path: Path = OUTPUT_JSON_FILE) -> Pat
 # MAIN
 # ---------------------------------------------------------------
 
-async def main(save_txt: bool = True, save_json: bool = True) -> list[dict]:
+async def main(save_txt: bool = True, save_json: bool = True) -> list[TrendItem]:
     setup_logging()
     items = await collect_all()
 

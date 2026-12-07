@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-from common import RT, clean_markdown, get, make_client, make_item
+from common import RT, TrendItem, clean_markdown, get, make_client, make_item
 from config import GITHUB_TOKEN
 
 BASE_URL = "https://api.github.com"
@@ -31,14 +31,14 @@ async def _fetch_readme(client, full_name: str) -> str | None:
     return clean_markdown(resp.text, RT["fetch_max_chars"]) or None
 
 
-async def _build_item(client, repo: dict) -> dict | None:
+async def _build_item(client, repo: dict) -> TrendItem | None:
     readme = await _fetch_readme(client, repo["full_name"])
     if not readme:
         return None
     return make_item(
         source="github",
         source_id=str(repo["id"]),
-        title=repo["full_name"],
+        title=repo.get("name", ""),
         url=repo["html_url"],
         score=repo["stargazers_count"],
         metrics={
@@ -53,7 +53,7 @@ async def _build_item(client, repo: dict) -> dict | None:
     )
 
 
-async def collect(cfg: dict) -> list[dict]:
+async def collect(cfg: dict) -> list[TrendItem]:
     since = (datetime.now(timezone.utc) - timedelta(days=cfg["days_back"])).strftime("%Y-%m-%d")
 
     async with make_client(GITHUB_HEADERS) as client:

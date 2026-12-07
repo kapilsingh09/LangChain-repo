@@ -3,7 +3,7 @@
 
 import asyncio
 
-from common import get, log, make_client, make_item, extract_article
+from common import TrendItem, get, log, make_client, make_item, extract_article
 
 BASE_URL = "https://hacker-news.firebaseio.com/v0"
 
@@ -13,7 +13,7 @@ async def _fetch_story(client, story_id: int) -> dict | None:
     return resp.json()
 
 
-async def _build_item(client, story: dict) -> dict | None:
+async def _build_item(client, story: dict) -> TrendItem | None:
     text = await extract_article(client, story["url"])  # handles HTML and PDF
     if not text:
         return None
@@ -22,14 +22,15 @@ async def _build_item(client, story: dict) -> dict | None:
         source_id=str(story["id"]),
         title=story.get("title", ""),
         url=story["url"],
-        score=story.get("score", 0),
-        metrics={"points": story.get("score", 0), "comments": story.get("descendants", 0)},
+        score=story.get("score"),
+        metrics={"points": story.get("score"), "comments": story.get("descendants")},
         published_at=story.get("time"),   # unix time, converted by make_item
+        description=story.get("text"),
         content=text,
     )
 
 
-async def collect(cfg: dict) -> list[dict]:
+async def collect(cfg: dict) -> list[TrendItem]:
     async with make_client() as client:
         # 1. front-page ids
         resp = await get(client, f"{BASE_URL}/topstories.json")
