@@ -2,8 +2,16 @@
 """Hacker News front-page stories with an external article."""
 
 import asyncio
+from pathlib import Path
+import sys
 
-from common import TrendItem, get, log, make_client, make_item, extract_article
+if __package__ in (None, ""):
+    project_root = str(Path(__file__).resolve().parents[1])
+    if project_root not in sys.path:
+        sys.path.insert(0, project_root)
+
+from common import TrendItem, get, log, make_client, make_item, extract_article, setup_logging
+from config import CONFIG
 
 BASE_URL = "https://hacker-news.firebaseio.com/v0"
 
@@ -35,6 +43,7 @@ async def collect(cfg: dict) -> list[TrendItem]:
         # 1. front-page ids
         resp = await get(client, f"{BASE_URL}/topstories.json")
         ids = resp.json()[: cfg["candidates"]]
+        log.info(f"[hackernews] fetching {len(ids)} stories")
 
         # 2. story details (a failed fetch is skipped instead of crashing the run)
         stories = await asyncio.gather(*(_fetch_story(client, i) for i in ids), return_exceptions=True)
@@ -53,3 +62,15 @@ async def collect(cfg: dict) -> list[TrendItem]:
         results = await asyncio.gather(*(_build_item(client, s) for s in candidates))
 
     return [i for i in results if i][: cfg["limit"]]
+
+
+if __name__ == "__main__":
+    setup_logging()
+
+    async def main() -> None:
+        items = await collect(CONFIG["sources"]["hackernews"])
+        for item in items:
+            print(item.model_dump_json(indent=2))
+        log.info(f"[hackernews] done: {len(items)} items")
+
+    asyncio.run(main())

@@ -5,6 +5,7 @@ import asyncio
 import html
 import logging
 import re
+import threading
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -53,7 +54,10 @@ async def get(client: httpx.AsyncClient, url: str, **kwargs) -> httpx.Response:
     for attempt in range(RT["retries"] + 1):
         try:
             async with _semaphore():
-                resp = await client.get(url, **kwargs)
+                # total time limit; starts only after a semaphore slot is free
+                resp = await asyncio.wait_for(
+                    client.get(url, **kwargs), RT["timeout_seconds"] * 2
+                )
             resp.raise_for_status()
             return resp
         except httpx.HTTPStatusError as e:
@@ -92,12 +96,15 @@ def clean_markdown(text: str, max_chars: int) -> str:
     return clean_text(text, max_chars)
 
 
+# PyMuPDF does not support multithreading, so parse one PDF at a time.
+_pdf_lock = threading.Lock()
+
+
 def _pdf_to_text(data: bytes, max_pages: int = 8) -> str:
     import fitz  # PyMuPDF, imported only when a PDF actually shows up
 
-    with fitz.open(stream=data, filetype="pdf") as pdf:
-        pages = (page.get_text() for i, page in enumerate(pdf) if i < max_pages)
-        return "\n".join(pages)
+    with _pdf_lock, fitz.open(stream=data, filetype="pdf") as pdf:
+        return "\n".join(pdf[i].get_text() for i in range(min(max_pages, pdf.page_count)))
 
 
 async def extract_article(client: httpx.AsyncClient, url: str, max_chars: int | None = None) -> str | None:
@@ -115,9 +122,11 @@ async def extract_article(client: httpx.AsyncClient, url: str, max_chars: int | 
                 include_tables=False,   # tables burn tokens, rarely help trend detection
                 favor_precision=True,   # drop boilerplate (menus, footers)
             )
-        return clean_text(text, max_chars) or None
+        result = clean_text(text, max_chars) or None
+        log.info(f"  {'extracted' if result else 'empty'}: {url}")
+        return result
     except Exception as e:
-        log.warning(f"  could not extract {url}: {e}")
+        log.warning(f"  could not extract {url}: {e!r}")
         return None
 
 

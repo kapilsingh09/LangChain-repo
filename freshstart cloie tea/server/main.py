@@ -4,10 +4,17 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
+from pathlib import Path
+import sys
 from typing import Any
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
+
+if __package__ in (None, ""):
+    project_root = str(Path(__file__).resolve().parents[1])
+    if project_root not in sys.path:
+        sys.path.insert(0, project_root)
 
 from merger import collect_all
 from workflow.digest import run_digest

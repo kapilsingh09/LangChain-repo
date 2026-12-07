@@ -91,9 +91,9 @@ CONFIG = {
 
     # ---------- one block per source: flip "enabled" to turn it on/off ----------
     "sources": {
-        "hf_papers":  {"enabled": True, "limit": 5},
-        "hf_models":  {"enabled": True, "limit": 5, "fetch_readme": True},
-        "lobsters":   {"enabled": True, "limit": 5, "extract_buffer": 3},
+        "hf_papers":  {"enabled": False, "limit": 5},
+        "hf_models":  {"enabled": False, "limit": 5, "fetch_readme": True},
+        "lobsters":   {"enabled": False, "limit": 5, "extract_buffer": 3},
         "github":     {"enabled": True, "limit": 5, "extract_buffer": 5,
                        "min_stars": 100, "days_back": 7},
         "hackernews": {"enabled": True, "limit": 5, "candidates": 30,
@@ -101,7 +101,7 @@ CONFIG = {
 
         # All RSS feeds share one generic collector. Add a feed = add one block.
         "rss": {
-            "enabled": True,
+            "enabled": False,
             "feeds": {
                 "ars_technica": {
                     "enabled": True, "label": "Ars Technica",

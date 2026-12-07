@@ -30,37 +30,31 @@ Format every item exactly like this:
 - **Key Technical Details & Numbers:** <Specific metrics, architecture details, CVEs, benchmarks, versions, pricing, or implementation facts>
 - **Why It Matters:** <1-2 sentences on real-world impact for developers, researchers, or businesses>
 """
-
 FINAL_MERGE_PROMPT = """
-You are a senior Tech & AI editor compiling a comprehensive, easy-to-read daily Tech & AI digest.
-Combine all batch entries below into ONE cohesive, cleanly formatted report.
+You are a senior Tech & AI editor. Merge the batch entries below into ONE concise, scannable daily digest.
+Target length: about 800-1200 words total. Not too long, not too short.
 
 Rules:
-- Keep ALL items from the batch summaries - do NOT drop lower-scored or later items.
-- Make every item's `###` headline descriptive and informative enough that reading the headline alone reveals half the story.
-- Keep the full detailed breakdown under every headline (do NOT compress items into tiny one-liners).
-- Group related items logically and put the biggest developments first inside each section.
-- Preserve every item's exact link `[Read source](<exact_url>)`.
+- Keep only the most important items: max 5 per section. Drop low-impact, duplicate, or repetitive items.
+- If several items cover the same story, merge them into one.
+- Each item: one clear `###` headline (max 15 words) + 2-3 short bullets (what happened, why it matters).
+- Each bullet max 20 words. No filler, no long explanations.
+- Biggest developments first inside each section.
+- Preserve each item's exact link `[Read source](<exact_url>)`.
 - Do not invent facts.
+- If a section has no strong items, write one line: "Nothing major today."
 
-Organize the entire digest into these exact sections with clear visual spacing:
+Use exactly this structure:
 
 # Daily Tech & AI Trend Digest
 
 ## Executive Overview
-- <3-5 bullet points highlighting the biggest themes across today's items>
+- <3 bullets, one line each, biggest themes of the day>
 
 ---
 
 ## 1. Breaking News & Industry Moves
-<All news/business/policy items in the detailed `### Headline` + bullets format>
-
 ## 2. AI Research & Papers
-<All research papers in the detailed `### Headline` + bullets format>
-
 ## 3. Tools, Models & Open-Source Releases
-<All GitHub repos, models, and developer tools in the detailed `### Headline` + bullets format>
-
 ## 4. Engineering Deep Dives & Cybersecurity
-<All systems engineering posts, vulnerabilities, malware, and security advisories in the detailed `### Headline` + bullets format>
 """
