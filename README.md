@@ -48,8 +48,14 @@ LangChain-repo/
 collects technology and AI news from Hugging Face, Lobsters, Hacker News,
 GitHub, and RSS feeds. It normalizes the items, cleans and extracts text,
 summarizes each item through LangGraph, and generates a daily trend digest.
-Run `python merger.py` to collect data, then open `workflow_v1.ipynb` to
-generate the final digest.
+It can be run from the terminal, exposed through a streaming FastAPI endpoint,
+or invoked through a FastMCP STDIO server.
+
+```powershell
+cd "freshstart cloie tea"
+python merger.py
+python -u workflow\digest.py
+```
 
 See [freshstart cloie tea/README.md](freshstart%20cloie%20tea/README.md).
 

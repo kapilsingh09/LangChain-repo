@@ -1,27 +1,31 @@
 # Freshstart Cloie Tea
 
-Freshstart Cloie Tea is a LangGraph-based daily technology and AI trend
-digest pipeline. It gathers content from developer, news, research, and
-community sources, preprocesses the collected items, summarizes each item
-with an LLM, and combines the summaries into a readable digest.
+Freshstart Cloie Tea is a LangGraph-powered pipeline that discovers technology
+and AI trends, cleans source material, and produces a daily Markdown digest.
+It supports both an interactive notebook workflow and reusable Python entry
+points for terminal, HTTP, and MCP clients.
 
-## What it does
+## Features
 
-1. Collects trending items from:
-   - Hugging Face daily papers and trending models
-   - Lobsters
-   - Hacker News
-   - GitHub repositories created during the configured period
-   - Ars Technica, TechCrunch, The Hacker News, OpenAI, Google AI, and The Verge AI RSS feeds
-2. Normalizes every source into a `TrendItem` with `title`, `url`, `source`,
-   `description`, `published_at`, and `metadata`. Source-specific fields such
-   as score, metrics, topics, and extracted content are preserved in metadata.
-3. Downloads article text when available and cleans HTML, Markdown, dates,
-   whitespace, and oversized content.
-4. Sends items through a LangGraph fan-out workflow. Each item is cleaned and
-   summarized independently.
-5. Combines the item summaries into a final daily trend digest.
-6. Saves collected JSON/TXT files and the generated digest in `output/`.
+- Collects GitHub repositories and Hacker News stories concurrently
+- Supports optional Hugging Face papers/models, Lobsters, and RSS collectors
+- Extracts article text and README content, then removes boilerplate and noise
+- Normalizes sources into Pydantic `TrendItem` objects
+- Runs item cleaning in a concurrent LangGraph fan-out
+- Merges cleaned items into a streamed, categorized Gemini digest
+- Saves numbered collection and digest files so previous runs are preserved
+- Exposes the workflow as a FastAPI server-sent-events endpoint and FastMCP tool
+
+## Workflow
+
+1. Enabled collectors run concurrently.
+2. Items are normalized and source text is extracted where available.
+3. `workflow/digest.py` passes the collected items to the LangGraph workflow.
+4. Preprocessing applies age, duplicate, source, and item-count limits.
+5. Every retained item is cleaned by Gemini `gemini-2.5-flash`.
+6. The cleaned items are grouped into batches and summarized by
+   Gemini `gemini-3.5-flash-lite`.
+7. The result and progress are streamed or saved to `output/final_digest.txt`.
 
 ## Project structure
 
@@ -37,6 +41,9 @@ freshstart cloie tea/
 ├── common.py            # HTTP retries, text extraction, cleaning, and item schema
 ├── config.py            # Environment variables and pipeline configuration
 ├── merger.py            # Runs all enabled collectors and writes collection files
+├── mcp_server.py        # FastMCP STDIO tool entry point
+├── server/
+│   └── main.py          # FastAPI SSE digest server
 ├── workflow/             # Modular LangGraph digest workflow
 │   ├── digest.py         # Public run_digest entry point
 │   ├── graph.py          # Graph construction and model configuration
@@ -45,8 +52,7 @@ freshstart cloie tea/
 │   ├── state.py          # Shared graph state types
 │   ├── storage.py        # Generated digest persistence
 │   └── text.py           # LLM response text extraction
-├── workflow_v1.ipynb     # Main LangGraph collection preprocessing and digest workflow
-└── workflow.ipynb        # Smaller/scaffold notebook
+└── workflow_v1.ipynb     # Interactive collection and digest notebook
 ```
 
 ## Setup
@@ -83,7 +89,7 @@ frequent unauthenticated GitHub search limits.
 
 ## Run the pipeline
 
-### 1. Collect data
+### 1. Collect data only
 
 ```powershell
 python merger.py
@@ -94,25 +100,25 @@ This normally creates:
 - `output/collected_data.json` for structured downstream processing
 - `output/collected_data.txt` for a human-readable collection
 
-Existing collection files are not silently overwritten by `merger.py`;
-numbered filenames are used when an output file already exists.
+Existing collection files are not overwritten; the next numbered
+`collected_data_1.txt`, `collected_data_1.json`, and so on are used.
 
 ### 2. Generate the digest
 
 Open `workflow_v1.ipynb` in Jupyter or VS Code and run all cells.
 
-The notebook loads `output/collected_data.json`, preprocesses items, fans out
-the summaries through LangGraph, combines them, prints the digest, and saves
-it to `output/final_digest.txt`.
+The notebook uses the project configuration, loads the modular digest
+workflow, and supports an alternative Groq/Gemini notebook setup.
 
-To collect enabled sources and generate a digest from the terminal instead:
+To collect enabled sources and generate a digest directly from the terminal:
 
 ```powershell
 python -u workflow\digest.py
 ```
 
-The command prints collection and digest progress. Generated files are saved
-as `output/final_digest.txt`, then numbered filenames on subsequent runs.
+The command prints collection and digest progress. Generated digests are saved
+as `output/final_digest.txt`, then `output/final_digest_1.txt`,
+`output/final_digest_2.txt`, and so on.
 
 ### 3. Serve a streamed digest
 
@@ -126,7 +132,8 @@ Request `http://127.0.0.1:8000/today-digest` with an SSE-capable client (for
 example, `curl -N http://127.0.0.1:8000/today-digest`). The endpoint runs the
 configured collectors, applies the notebook preprocessing and LangGraph
 workflow, and sends status, digest, completion, or error events as
-`text/event-stream`. Digest text is sent in JSON-encoded `digest` event chunks.
+`text/event-stream`. Digest text is sent in JSON-encoded `digest` event chunks. Other event types
+are `status`, `done`, and `error`.
 
 ### 4. Run the MCP server
 
@@ -138,15 +145,15 @@ on demand:
 python mcp_server.py
 ```
 
-For Claude Desktop, add an entry like this to
-`%APPDATA%\Claude\claude_desktop_config.json`, replacing the paths if your
-project or Python environment is elsewhere:
+For a FastMCP-capable client such as Claude Desktop, add an entry like this
+to `%APPDATA%\Claude\claude_desktop_config.json`, replacing the paths for
+your environment:
 
 ```json
 {
   "mcpServers": {
     "cloie-tea-digest": {
-      "command": "C:\\Users\\karan\\Desktop\\langgraph\\.langgraph\\Scripts\\python.exe",
+      "command": "C:\\Users\\karan\\Desktop\\langgraph\\freshstart cloie tea\\.venv\\Scripts\\python.exe",
       "args": [
         "C:\\Users\\karan\\Desktop\\langgraph\\freshstart cloie tea\\mcp_server.py"
       ]
@@ -155,7 +162,7 @@ project or Python environment is elsewhere:
 }
 ```
 
-Restart Claude Desktop, then ask it to use `generate_daily_digest`. For an MCP
+Restart the client, then ask it to use `generate_daily_digest`. For an MCP
 client test that prints progress notifications and the tool result:
 
 ```python
@@ -182,11 +189,12 @@ completion totals and processed-item details where available. MCP clients must
 send a progress token and support progress notifications to display these
 updates; client UI behavior varies.
 
-The main workflow uses:
+The Python workflow currently uses Gemini only:
 
-- Groq Qwen for item-level cleaning/summarization
-- Gemini for item cleaning in `workflow_v1.ipynb`
-- Gemini or Groq for the final digest, depending on the notebook configuration
+- `gemini-2.5-flash` cleans individual collected items.
+- `gemini-3.5-flash-lite` generates and merges the final digest.
+
+The notebook contains an optional Groq setup for experimentation.
 
 ## Configuration
 
@@ -214,6 +222,9 @@ For example, GitHub collection can be configured with:
 
 RSS feeds can be enabled or disabled and have their limits changed directly
 inside the `sources.rss.feeds` section in `config.py`.
+
+The default configuration enables GitHub and Hacker News. Hugging Face,
+Lobsters, and the RSS source group are disabled until explicitly enabled.
 
 ## Output files
 
