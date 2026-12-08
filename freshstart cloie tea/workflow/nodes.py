@@ -45,6 +45,11 @@ def create_cleaner_node(
 ):
     def cleaner_node(state: ItemState, config: RunnableConfig) -> dict[str, Any]:
         item = state["item"]
+        report_progress(
+            config,
+            f"Cleaning item: {item.get('title', 'untitled item')}",
+            False,
+        )
         raw_input = (
             f"Title: {item.get('title', '')}\n"
             f"Source: {item.get('source', '')}\n"
@@ -91,12 +96,14 @@ def create_combine_node(final_llm: Any):
     def combine(state: DigestState, config: RunnableConfig) -> dict[str, str]:
         cleaned_items = state.get("cleaned_items") or []
         if not cleaned_items:
+            message = "No cleaned items available to summarize."
+            saved_path = save_digest(message, total_items=0)
             report_progress(
                 config,
-                "Digest generation skipped because no items passed preprocessing.",
+                f"{message} Saved to {saved_path}.",
                 True,
             )
-            return {"final_digest": "No cleaned items available to summarize."}
+            return {"final_digest": message}
 
         sorted_items = sorted(
             cleaned_items,
@@ -147,6 +154,11 @@ def create_combine_node(final_llm: Any):
                     len(batches),
                     len(batch),
                 )
+                report_progress(
+                    config,
+                    f"Summarizing digest batch {index}/{len(batches)}...",
+                    False,
+                )
                 response = final_llm.invoke(
                     [
                         SystemMessage(content=BATCH_SUMMARIZER_PROMPT),
@@ -175,7 +187,11 @@ def create_combine_node(final_llm: Any):
 
         saved_path = save_digest(final_text, total_items=len(sorted_items))
         log.info("Saved digest to %s", saved_path)
-        report_progress(config, "Digest generation completed.", True)
+        report_progress(
+            config,
+            f"Digest generation completed. Saved to {saved_path}.",
+            True,
+        )
         return {"final_digest": final_text}
 
     return combine

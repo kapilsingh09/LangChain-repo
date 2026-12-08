@@ -105,6 +105,15 @@ The notebook loads `output/collected_data.json`, preprocesses items, fans out
 the summaries through LangGraph, combines them, prints the digest, and saves
 it to `output/final_digest.txt`.
 
+To collect enabled sources and generate a digest from the terminal instead:
+
+```powershell
+python -u workflow\digest.py
+```
+
+The command prints collection and digest progress. Generated files are saved
+as `output/final_digest.txt`, then numbered filenames on subsequent runs.
+
 ### 3. Serve a streamed digest
 
 From the project directory, start the FastAPI server:
