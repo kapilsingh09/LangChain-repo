@@ -30,15 +30,13 @@ def build_graph():
         )
 
     cleaner_model = ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
-        temperature=0.2,
+        model="gemini-3.8-flash",
         timeout=60,
         max_retries=2,
         google_api_key=GOOGLE_API_KEY,
     )
     final_llm = ChatGoogleGenerativeAI(
-        model="gemini-3.5-flash-lite",
-        temperature=0.2,
+        model="gemini-3.8-flash",
         timeout=60,
         max_retries=2,
         google_api_key=GOOGLE_API_KEY_2,
